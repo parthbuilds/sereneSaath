@@ -1,0 +1,343 @@
+/*contact area 1***********************/
+.contact-area-1 {
+    margin-top: 100px;
+    .contact-map {
+        width: 42%;
+        iframe {
+            height: 100%;
+            min-height: 400px;
+        }
+    }
+    @include md {
+        margin-top: 0;
+        .contact-map {
+            width: 100%;
+            top: -80px !important;
+            position: relative;
+        }
+    }
+}
+.contact-card {
+    &:not(:last-child) {
+        margin-bottom: 35px;
+    }
+    .box-title {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin-bottom: 5px;
+    }
+    .box-text {
+        font-family: $title-font;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin-bottom: 0;
+    }
+}
+
+.contact-sticky-info {
+    position: sticky;
+    top: 150px;
+    padding: 72px 34px 34px;
+    border: 1px solid $border-color;
+    border-radius: 0;
+    background-color: $white-color;
+    background-image: url('../img/hero/cardBg.jpg') !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    box-shadow: inset 0 0 0 9999px rgba($white-color, 0.58);
+    .title-area {
+        margin-bottom: 32px;
+    }
+}
+
+#contact {
+    scroll-margin-top: 150px;
+}
+
+@include lg {
+    .contact-sticky-info {
+        position: initial;
+        margin-bottom: 40px;
+    }
+}
+
+.booking-contact-form {
+    .booking-form-section {
+        border: 1px solid $border-color;
+        border-radius: 0;
+        padding: 24px;
+        margin-bottom: 24px;
+        background: $white-color;
+    }
+    .booking-form-label {
+        display: block;
+        font-family: $title-font;
+        font-size: 15px;
+        font-weight: 700;
+        color: $title-color;
+        margin-bottom: 14px;
+    }
+    .booking-choice-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .booking-choice {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 10px 16px;
+        border: 1px solid $border-color;
+        border-radius: 0;
+        color: $body-color;
+        background: $white-color;
+        cursor: pointer;
+        transition: 0.25s ease;
+        input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        i {
+            color: $theme-color;
+            transition: 0.25s ease;
+        }
+        &:has(input:checked) {
+            color: $white-color;
+            border-color: $theme-color;
+            background: $theme-color;
+            i {
+                color: $white-color;
+            }
+        }
+    }
+    .booking-form-note {
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 12px 0 0;
+        color: $body-color;
+    }
+    .booking-session-only.is-hidden {
+        display: none;
+    }
+    select.form-select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .booking-custom-select {
+        position: relative;
+        width: 100%;
+    }
+    .booking-custom-select__button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        width: 100%;
+        min-height: 60px;
+        border: 0;
+        border-bottom: 1px solid $border-color;
+        border-radius: 0;
+        padding: 0;
+        color: $title-color;
+        background: transparent;
+        text-align: left;
+        i {
+            color: $theme-color;
+            font-size: 12px;
+            transition: transform 0.25s ease;
+        }
+    }
+    .booking-custom-select__value.is-placeholder {
+        color: $title-color;
+        opacity: 1;
+    }
+    .booking-custom-select.is-open {
+        .booking-custom-select__button i {
+            transform: rotate(180deg);
+        }
+        .booking-custom-select__menu {
+            display: block;
+        }
+    }
+    .booking-custom-select__menu {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 8px);
+        z-index: 20;
+        display: none;
+        max-height: 240px;
+        overflow-y: auto;
+        border: 1px solid $border-color;
+        background: $white-color;
+        box-shadow: 0 18px 40px rgba(10, 12, 0, 0.12);
+    }
+    .booking-custom-select__option {
+        display: block;
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid $border-color;
+        padding: 13px 16px;
+        color: $title-color;
+        background: $white-color;
+        text-align: left;
+        transition: 0.2s ease;
+        &:last-child {
+            border-bottom: 0;
+        }
+        &:hover,
+        &.is-selected {
+            color: $white-color;
+            background: $theme-color;
+        }
+    }
+    select.form-select.is-invalid + .booking-custom-select .booking-custom-select__button {
+        border-color: $error-color;
+    }
+    .booking-date-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .booking-date-picker {
+        width: 100%;
+        &.is-open {
+            .booking-date-picker__panel {
+                display: block;
+            }
+        }
+    }
+    .booking-date-picker__button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        width: 100%;
+        min-height: 60px;
+        border: 0;
+        border-bottom: 1px solid $border-color;
+        border-radius: 0;
+        padding: 0;
+        color: $title-color;
+        background: transparent;
+        text-align: left;
+        i {
+            color: $theme-color;
+            font-size: 14px;
+        }
+    }
+    .booking-date-picker__panel {
+        display: none;
+        margin-top: 18px;
+        border: 1px solid $border-color;
+        padding: 18px;
+        background: $white-color;
+    }
+    .booking-date-picker__header {
+        display: grid;
+        grid-template-columns: 40px 1fr 40px;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .booking-date-picker__month {
+        font-family: $title-font;
+        font-size: 16px;
+        font-weight: 700;
+        text-align: center;
+    }
+    .booking-date-picker__nav {
+        width: 40px;
+        height: 40px;
+        border: 1px solid $border-color;
+        padding: 0;
+        color: $title-color;
+        background: $white-color;
+        &:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+    }
+    .booking-date-picker__weekdays,
+    .booking-date-picker__grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .booking-date-picker__weekdays {
+        margin-bottom: 10px;
+        span {
+            font-family: $title-font;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            opacity: 0.7;
+        }
+    }
+    .booking-date-picker__day {
+        min-height: 42px;
+        border: 1px solid $border-color;
+        padding: 0;
+        color: $title-color;
+        background: $white-color;
+        font-family: $title-font;
+        font-size: 14px;
+        &.is-empty {
+            border: 0;
+            background: transparent;
+        }
+        &.is-disabled {
+            opacity: 0.3;
+        }
+        &.is-selected,
+        &:not(.is-empty):not(.is-disabled):hover {
+            color: $white-color;
+            border-color: $theme-color;
+            background: $theme-color;
+        }
+    }
+    .booking-date-picker__value.is-placeholder {
+        color: $title-color;
+    }
+    .booking-date-input.is-invalid + .booking-date-picker .booking-date-picker__button {
+        border-color: $error-color;
+    }
+    input[type=checkbox] ~ label {
+        display: inline-block;
+        line-height: 1.55;
+    }
+    .form-messages {
+        font-family: $title-font;
+        font-size: 14px;
+        font-weight: 600;
+        &.success {
+            color: #217a3a;
+        }
+        &.error {
+            color: $error-color;
+        }
+    }
+}
+
+@include md {
+    .contact-sticky-info {
+        position: static;
+        padding: 34px;
+    }
+}
