@@ -458,6 +458,22 @@
         }
     }
 }
+
+#about,
+#stories,
+#services,
+#contact {
+    scroll-margin-top: 150px;
+}
+
+@media (max-width: 991px) {
+    #about,
+    #stories,
+    #services,
+    #contact {
+        scroll-margin-top: 120px;
+    }
+}
 .header-links {
     > ul {
         margin: 0;
