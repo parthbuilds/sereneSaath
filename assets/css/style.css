@@ -133,7 +133,7 @@
   font-display: swap;
 }
 :root {
-  --theme-color: #B89AE2;
+  --theme-color: #6492d8;
   --title-color: #0A0C00;
   --body-color: #0A0C00;
   --smoke-color: #F6F5F3;
@@ -5721,8 +5721,13 @@ ul.wp-block-latest-posts li:last-child {
 .header-logo {
   padding-top: 15px;
   padding-bottom: 15px;
-  height: fit-content;
-  width: 200px;
+  width: 260px;
+  max-width: 42vw;
+}
+.header-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 @media (min-width: 992px) {
@@ -7788,7 +7793,7 @@ ul.wp-block-latest-posts li:last-child {
     font-size: 16px;
     line-height: 30px;
     margin-top: 0;
-    max-width: 520px;
+    max-width: 640px;
   }
   .hero-wrapper.hero-16 .btn {
     min-width: 192px;
@@ -11936,7 +11941,7 @@ blockquote p {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(184, 154, 226, 0) 0%, #B89AE2 20%, #B89AE2 80%, rgba(184, 154, 226, 0) 100%);
+  background: linear-gradient(90deg, rgba(184, 154, 226, 0) 0%, #6492d8 20%, #6492d8 80%, rgba(184, 154, 226, 0) 100%);
 }
 .cta-wrap2 .title-area .sec-title {
   font-size: 80px;
@@ -12434,11 +12439,10 @@ blockquote p {
   bottom: 0;
   left: 0;
   right: 0;
-  background: -webkit-linear-gradient(180deg, rgba(10, 12, 0, 0) 0%, #0A0C00 100%);
-  background: linear-gradient(180deg, rgba(10, 12, 0, 0) 0%, #0A0C00 100%);
-  transition: 0.4s;
-  opacity: 0;
-  height: 0;
+  background: -webkit-linear-gradient(180deg, rgba(10, 12, 0, 0.04) 0%, rgba(10, 12, 0, 0.62) 100%);
+  background: linear-gradient(180deg, rgba(10, 12, 0, 0.04) 0%, rgba(10, 12, 0, 0.62) 100%);
+  opacity: 1;
+  height: 100%;
 }
 .portfolio-wrap.style3 .portfolio-thumb {
   overflow: initial;
@@ -12446,29 +12450,46 @@ blockquote p {
 }
 .portfolio-wrap.style3 .portfolio-thumb img {
   width: 100%;
+  filter: brightness(0.94);
 }
 .portfolio-wrap.style3 .portfolio-details {
   position: absolute;
   left: 0;
-  bottom: -25px;
-  padding: 0 0 40px 40px;
+  right: 0;
+  bottom: 0;
+  padding: 0 40px 36px;
   z-index: 1;
-  max-width: 350px;
+  max-width: 560px;
   transition: 0.4s;
-  opacity: 0;
+  opacity: 1;
 }
 .portfolio-wrap.style3 .portfolio-details .portfolio-meta {
   color: var(--white-color);
+  margin-bottom: 10px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.28);
 }
 .portfolio-wrap.style3 .portfolio-details .portfolio-meta li a {
   color: var(--white-color);
 }
 .portfolio-wrap.style3 .portfolio-details .portfolio-title {
-  margin-bottom: -0.25em;
+  margin-bottom: 12px;
   color: var(--white-color);
+  font-size: 34px;
+  line-height: 1.08;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 .portfolio-wrap.style3 .portfolio-details .portfolio-title a {
   color: var(--white-color);
+}
+.portfolio-wrap.style3 .portfolio-details .portfolio-text {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 16px;
+  line-height: 1.55;
+  margin-bottom: 0;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.32);
+}
+.portfolio-wrap.style3:hover .portfolio-thumb img {
+  transform: scale(1.03);
 }
 .portfolio-wrap.style3:hover:after {
   opacity: 1;
@@ -12488,7 +12509,8 @@ blockquote p {
 /* Medium devices */
 @media (max-width: 991px) {
   .portfolio-wrap.style3 .portfolio-details {
-    padding: 0 0 40px 40px;
+    padding: 0 30px 34px;
+    max-width: 100%;
   }
 }
 /* Extra small devices */
@@ -12522,6 +12544,12 @@ blockquote p {
   }
   .portfolio-wrap.style3 .portfolio-details .portfolio-title a {
     color: var(--title-color);
+  }
+  .portfolio-wrap.style3 .portfolio-details .portfolio-text {
+    color: var(--body-color);
+    font-size: 15px;
+    line-height: 1.55;
+    margin-top: 8px;
   }
   .portfolio-wrap.style3 .portfolio-details {
     padding: 16px 0 0;
