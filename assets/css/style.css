@@ -5764,6 +5764,7 @@ ul.wp-block-latest-posts li:last-child {
 #about,
 #stories,
 #services,
+#therapy-services,
 #contact {
   scroll-margin-top: 150px;
 }
@@ -5772,6 +5773,7 @@ ul.wp-block-latest-posts li:last-child {
   #about,
   #stories,
   #services,
+  #therapy-services,
   #contact {
     scroll-margin-top: 120px;
   }
@@ -11124,6 +11126,91 @@ blockquote p {
   }
 }
 
+.therapy-section-intro {
+  max-width: 820px;
+  margin-bottom: 42px;
+}
+
+.therapy-section-text {
+  max-width: 920px;
+  margin: 24px 0 0;
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+@media (max-width: 575px) {
+  .therapy-section-intro {
+    margin-bottom: 34px;
+  }
+  .therapy-section-text {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+}
+
+.therapy-list-wrap {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+}
+.therapy-list-wrap li {
+  min-height: 160px;
+}
+.therapy-list-wrap li a {
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  line-height: 1.28;
+  padding: 22px 16px;
+  color: var(--title-color);
+  font-family: var(--title-font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.therapy-list-wrap li a .link-effect {
+  width: 100%;
+  height: 100px;
+}
+.therapy-list-wrap li a .effect-1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+}
+
+@media (max-width: 1199px) {
+  .therapy-list-wrap {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 991px) {
+  .therapy-list-wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 575px) {
+  .therapy-list-wrap {
+    grid-template-columns: 1fr;
+  }
+  .therapy-list-wrap li,
+  .therapy-list-wrap li a {
+    min-height: 120px;
+  }
+  .therapy-list-wrap li a {
+    font-size: 17px;
+    padding: 22px 18px;
+  }
+  .therapy-list-wrap li a .link-effect {
+    height: 76px;
+  }
+  .therapy-list-wrap li a .effect-1 {
+    min-height: 76px;
+  }
+}
+
 /*------------------- 4.00. Simple Sections  -------------------*/
 .checklist ul {
   padding-left: 0;
@@ -11539,6 +11626,96 @@ blockquote p {
   }
   .feature-card-icon {
     margin-bottom: 34px;
+  }
+}
+
+.feature-area-1 .feature-card {
+  min-height: 100%;
+  height: 100%;
+  min-height: 360px;
+  padding: 46px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+.feature-area-1 .feature-card-icon {
+  margin-bottom: 24px !important;
+}
+.feature-area-1 .feature-card-icon img {
+  width: 220px;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.feature-area-1 .feature-card-title {
+  line-height: 1.2;
+}
+
+.concerns-block {
+  margin-top: 34px;
+  padding-top: 28px;
+  border-top: 2px solid rgba(10, 12, 0, 0.16);
+}
+
+.concerns-title {
+  font-size: 22px;
+  line-height: 1.25;
+  margin-bottom: 18px;
+}
+
+.concerns-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.concerns-list li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--body-color);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.concerns-list li:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.56em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--title-color);
+}
+
+@media (max-width: 1199px) {
+  .concerns-block {
+    margin-bottom: 34px;
+  }
+}
+@media (max-width: 575px) {
+  .feature-area-1 .title-area,
+  .feature-area-1 .sec-title,
+  .feature-area-1 .concerns-block {
+    text-align: left;
+  }
+  .concerns-title {
+    font-size: 20px;
+  }
+  .concerns-list li {
+    font-size: 16px;
+  }
+  .concerns-list li:before {
+    top: 0.54em;
+  }
+  .feature-area-1 .feature-card {
+    min-height: 320px;
+    padding: 40px 28px;
+  }
+  .feature-area-1 .feature-card-icon img {
+    width: 190px;
+    height: 190px;
   }
 }
 
