@@ -1344,7 +1344,7 @@ textarea.is-invalid {
   max-width: 185px;
 }
 .mobile-menu-wrapper .mobile-logo img {
-  max-width: 155px;
+  max-width: 210px;
   height: auto;
 }
 .mobile-menu-wrapper .menu-toggle {
@@ -5719,10 +5719,10 @@ ul.wp-block-latest-posts li:last-child {
 }
 
 .header-logo {
-  padding-top: 15px;
-  padding-bottom: 15px;
-  width: 260px;
-  max-width: 42vw;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  width: 320px;
+  max-width: 48vw;
 }
 .header-logo img {
   display: block;
@@ -5730,6 +5730,12 @@ ul.wp-block-latest-posts li:last-child {
   height: auto;
 }
 
+@media (max-width: 991px) {
+  .header-logo {
+    width: 220px;
+    max-width: 58vw;
+  }
+}
 @media (min-width: 992px) {
   .header-layout2.style2 .menu-area .row {
     display: grid;
@@ -11948,6 +11954,7 @@ blockquote p {
   font-weight: 600;
   letter-spacing: -0.03em;
   margin-bottom: -0.1em;
+  color: #F5F5F5;
   /* Medium Large devices */
   /* Medium devices */
   /* Small devices */

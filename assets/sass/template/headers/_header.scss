@@ -430,13 +430,20 @@
 .header-logo {
     padding-top: 15px;
     padding-bottom: 15px;
-    width: 260px;
-    max-width: 42vw;
+    width: 320px;
+    max-width: 48vw;
 
     img {
         display: block;
         width: 100%;
         height: auto;
+    }
+}
+
+@media (max-width: 991px) {
+    .header-logo {
+        width: 220px;
+        max-width: 58vw;
     }
 }
 
