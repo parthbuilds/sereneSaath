@@ -1335,7 +1335,7 @@ textarea.is-invalid {
   visibility: hidden;
 }
 .mobile-menu-wrapper .mobile-logo {
-  padding: 35px 0px 50px;
+  padding: 35px 76px 50px 0;
   display: block;
   text-align: start;
   background-color: var(--white-color);
@@ -1344,7 +1344,9 @@ textarea.is-invalid {
   max-width: 185px;
 }
 .mobile-menu-wrapper .mobile-logo img {
-  max-width: 210px;
+  display: block;
+  width: 190px;
+  max-width: 100%;
   height: auto;
 }
 .mobile-menu-wrapper .menu-toggle {
@@ -11149,7 +11151,7 @@ blockquote p {
 }
 
 .therapy-list-wrap {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0;
 }
 .therapy-list-wrap li {

@@ -15,7 +15,7 @@
 
   // Mobile Menu Logo
   .mobile-logo {
-    padding: 35px 0px 50px;
+    padding: 35px 76px 50px 0;
     display: block;
     text-align: start;
     background-color: $white-color;
@@ -23,7 +23,9 @@
       max-width: 185px;
     }
     img {
-      max-width: 210px;
+      display: block;
+      width: 190px;
+      max-width: 100%;
       height: auto;
     }
   }
