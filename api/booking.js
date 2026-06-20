@@ -186,7 +186,7 @@ Submitted at: ${new Date().toISOString()}
     ]);
   } catch (error) {
     console.error(error);
-    return send(res, 500, "Email delivery is not configured yet. Please set SMTP_PASS in Vercel for connect@serenesaath.com.");
+    return send(res, 500, "Email delivery failed. Please verify the Hostinger SMTP username/password for connect@serenesaath.com.");
   }
 
   return send(res, 200, `Your ${title} request has been received. Please check your email for confirmation.`);

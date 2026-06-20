@@ -3,3 +3,4 @@ storage/*.json
 storage/mail-outbox/
 .vercel/
 .vercel
+node_modules/
