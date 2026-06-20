@@ -330,6 +330,10 @@
         }
     }
 
+    @media (min-width: 992px) {
+        padding-top: 40px;
+    }
+
     .blog-title a,
     .sec-title-3 {
         color: $theme-color;

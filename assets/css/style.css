@@ -10281,6 +10281,12 @@ ul.wp-block-latest-posts li:last-child {
 }
 
 @media (min-width: 992px) {
+  .blog-area.space.bg-white {
+    padding-top: 40px;
+  }
+}
+
+@media (min-width: 992px) {
   .team-area-1.space {
     padding-top: 90px;
     padding-bottom: 90px;
