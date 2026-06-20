@@ -1,3 +1,5 @@
+import nodemailer from "nodemailer";
+
 const TO_EMAIL = process.env.SERENE_TO_EMAIL || "connect@serenesaath.com";
 const FROM_EMAIL = process.env.SERENE_FROM_EMAIL || "Serene Saath <connect@serenesaath.com>";
 
@@ -74,29 +76,32 @@ function buildSummary(data) {
 }
 
 async function sendEmail({ to, subject, text, replyTo }) {
-  if (!process.env.RESEND_API_KEY) {
-    throw new Error("RESEND_API_KEY is not configured.");
+  const host = process.env.SMTP_HOST || "smtp.hostinger.com";
+  const port = Number(process.env.SMTP_PORT || 465);
+  const user = process.env.SMTP_USER || "connect@serenesaath.com";
+  const pass = process.env.SMTP_PASS;
+
+  if (!pass) {
+    throw new Error("SMTP_PASS is not configured.");
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: {
+      user,
+      pass,
     },
-    body: JSON.stringify({
-      from: FROM_EMAIL,
-      to,
-      subject,
-      text,
-      reply_to: replyTo,
-    }),
   });
 
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Resend email failed: ${response.status} ${body}`);
-  }
+  await transporter.sendMail({
+    from: FROM_EMAIL,
+    to,
+    subject,
+    text,
+    replyTo,
+  });
 }
 
 export default async function handler(req, res) {
@@ -181,7 +186,7 @@ Submitted at: ${new Date().toISOString()}
     ]);
   } catch (error) {
     console.error(error);
-    return send(res, 500, "Email delivery is not configured yet. Please set RESEND_API_KEY in Vercel and verify connect@serenesaath.com.");
+    return send(res, 500, "Email delivery is not configured yet. Please set SMTP_PASS in Vercel for connect@serenesaath.com.");
   }
 
   return send(res, 200, `Your ${title} request has been received. Please check your email for confirmation.`);
