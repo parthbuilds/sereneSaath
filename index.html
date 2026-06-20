@@ -81,32 +81,32 @@
                         <h6></h6>
                     </div>
                     <div class="sidebar-wrap">
-                        <h6><a href="tel:">+91 7597702915</a></h6>
-                        <h6><a href="mailto:">connect@serenesaath.com</a></h6>
+                        <h6><a href="tel:+917597702915">+91 7597702915</a></h6>
+                        <h6><a href="mailto:connect@serenesaath.com">connect@serenesaath.com</a></h6>
                     </div>
                     <div class="social-btn style2">
-                        <a href="https://www.facebook.com/">
+                        <a href="https://wa.me/917597702915" aria-label="WhatsApp">
                             <span class="link-effect">
-                                <span class="effect-1"><i class="fab fa-facebook"></i></span>
-                                <span class="effect-1"><i class="fab fa-facebook"></i></span>
+                                <span class="effect-1"><i class="fab fa-whatsapp"></i></span>
+                                <span class="effect-1"><i class="fab fa-whatsapp"></i></span>
                             </span>
                         </a>
-                        <a href="https://instagram.com/">
+                        <a href="https://rrashi09.blogspot.com/?m=1" aria-label="Blog">
+                            <span class="link-effect">
+                                <span class="effect-1"><i class="fas fa-blog"></i></span>
+                                <span class="effect-1"><i class="fas fa-blog"></i></span>
+                            </span>
+                        </a>
+                        <a href="https://www.linkedin.com/in/rjrashijain09?utm_source=share_via&utm_content=profile&utm_medium=member_android" aria-label="LinkedIn">
+                            <span class="link-effect">
+                                <span class="effect-1"><i class="fab fa-linkedin"></i></span>
+                                <span class="effect-1"><i class="fab fa-linkedin"></i></span>
+                            </span>
+                        </a>
+                        <a href="https://www.instagram.com/raasshehehe?igsh=dWkxNTkyZHB2NG1k" aria-label="Instagram">
                             <span class="link-effect">
                                 <span class="effect-1"><i class="fab fa-instagram"></i></span>
                                 <span class="effect-1"><i class="fab fa-instagram"></i></span>
-                            </span>
-                        </a>
-                        <a href="https://twitter.com/">
-                            <span class="link-effect">
-                                <span class="effect-1"><i class="fab fa-twitter"></i></span>
-                                <span class="effect-1"><i class="fab fa-twitter"></i></span>
-                            </span>
-                        </a>
-                        <a href="https://dribbble.com/">
-                            <span class="link-effect">
-                                <span class="effect-1"><i class="fab fa-dribbble"></i></span>
-                                <span class="effect-1"><i class="fab fa-dribbble"></i></span>
                             </span>
                         </a>
                     </div>
@@ -141,32 +141,32 @@
                 <h6></h6>
             </div>
             <div class="sidebar-wrap">
-                <h6><a href="tel:">+91 7597702915</a></h6>
-                <h6><a href="mailto:">connect@serenesaath.com</a></h6>
+                <h6><a href="tel:+917597702915">+91 7597702915</a></h6>
+                <h6><a href="mailto:connect@serenesaath.com">connect@serenesaath.com</a></h6>
             </div>
             <div class="social-btn style3">
-                <a href="https://www.facebook.com/">
+                <a href="https://wa.me/917597702915" aria-label="WhatsApp">
                     <span class="link-effect">
-                        <span class="effect-1"><i class="fab fa-facebook"></i></span>
-                        <span class="effect-1"><i class="fab fa-facebook"></i></span>
+                        <span class="effect-1"><i class="fab fa-whatsapp"></i></span>
+                        <span class="effect-1"><i class="fab fa-whatsapp"></i></span>
                     </span>
                 </a>
-                <a href="https://instagram.com/">
+                <a href="https://rrashi09.blogspot.com/?m=1" aria-label="Blog">
+                    <span class="link-effect">
+                        <span class="effect-1"><i class="fas fa-blog"></i></span>
+                        <span class="effect-1"><i class="fas fa-blog"></i></span>
+                    </span>
+                </a>
+                <a href="https://www.linkedin.com/in/rjrashijain09?utm_source=share_via&utm_content=profile&utm_medium=member_android" aria-label="LinkedIn">
+                    <span class="link-effect">
+                        <span class="effect-1"><i class="fab fa-linkedin"></i></span>
+                        <span class="effect-1"><i class="fab fa-linkedin"></i></span>
+                    </span>
+                </a>
+                <a href="https://www.instagram.com/raasshehehe?igsh=dWkxNTkyZHB2NG1k" aria-label="Instagram">
                     <span class="link-effect">
                         <span class="effect-1"><i class="fab fa-instagram"></i></span>
                         <span class="effect-1"><i class="fab fa-instagram"></i></span>
-                    </span>
-                </a>
-                <a href="https://twitter.com/">
-                    <span class="link-effect">
-                        <span class="effect-1"><i class="fab fa-twitter"></i></span>
-                        <span class="effect-1"><i class="fab fa-twitter"></i></span>
-                    </span>
-                </a>
-                <a href="https://dribbble.com/">
-                    <span class="link-effect">
-                        <span class="effect-1"><i class="fab fa-dribbble"></i></span>
-                        <span class="effect-1"><i class="fab fa-dribbble"></i></span>
                     </span>
                 </a>
             </div>
@@ -642,7 +642,8 @@
                 <div class="col-lg-6">
                     <div class="contact-form-wrap">
                         
-                        <form action="mail.php" method="POST" class="contact-form ajax-contact booking-contact-form">
+                        <form action="/api/booking" method="POST" class="contact-form ajax-contact booking-contact-form">
+                            <input type="hidden" name="booking_action" value="submit_booking">
                             <div class="row">
                                 <div class="col-lg-12">
                                     <div class="booking-form-section">
@@ -652,7 +653,7 @@
                                                 <input type="radio" name="booking_type" value="introductory_call" checked>
                                                 <span>Book an introductory free session</span>
                                             </label>
-                                            <label class="booking-choice">
+                                            <label class="booking-choice booking-paid-choice">
                                                 <input type="radio" name="booking_type" value="session">
                                                 <span>Book a therapy session</span>
                                             </label>
@@ -714,11 +715,11 @@
                                         <span class="booking-form-label">Preferred session option</span>
                                         <div class="booking-choice-group">
                                             <label class="booking-choice">
-                                                <input type="radio" name="session_option" value="zoom" checked>
+                                                <input type="radio" name="session_option" value="zoom">
                                                 <span><i class="fas fa-video"></i> Zoom</span>
                                             </label>
                                             <label class="booking-choice">
-                                                <input type="radio" name="session_option" value="google_meet">
+                                                <input type="radio" name="session_option" value="google_meet" checked>
                                                 <span><i class="fab fa-google"></i> Google Meet</span>
                                             </label>
                                             <label class="booking-choice">
@@ -769,7 +770,7 @@
                                         <div class="row">
                                             <div class="col-md-4">
                                                 <div class="form-group">
-                                                    <select class="form-select style-border booking-time-slot" name="time_slot_1" aria-label="First suitable time slot">
+                                                    <select class="form-select style-border booking-time-slot" name="time_slot_1" aria-label="First suitable time slot" required>
                                                         <option value="" selected disabled>First time slot</option>
                                                     </select>
                                                 </div>
@@ -791,26 +792,14 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-md-6 booking-session-only">
+                                <div class="col-md-12 booking-session-only">
                                     <div class="form-group">
                                         <select class="form-select style-border" name="session_count" id="session_count">
                                             <option value="" selected disabled>Number of sessions / package</option>
-                                            <option value="intro_call">Free 10-15 minute introductory session</option>
                                             <option value="single">Single session</option>
                                             <option value="three">3 session package</option>
                                             <option value="six">6 session package</option>
                                             <option value="custom">Need help choosing</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 booking-session-only">
-                                    <div class="form-group">
-                                        <select class="form-select style-border" name="payment_method" id="payment_method">
-                                            <option value="" selected disabled>Payment method option</option>
-                                            <option value="upi">UPI</option>
-                                            <option value="bank_transfer">Bank transfer</option>
-                                            <option value="card">Card</option>
-                                            <option value="after_call">Decide after free session</option>
                                         </select>
                                     </div>
                                 </div>
@@ -842,7 +831,7 @@
                                             <input type="checkbox" id="consent" name="consent" required>
                                             <label for="consent">I agree to provide my information and consent to be contacted by SereneSaath for Psychological intervention.</label>
                                         </div>
-                                        <p class="booking-form-note">You will receive a confirmation notification after I review your preferred slot.</p>
+                                        <p class="booking-form-note">Free introductory sessions and therapy session requests are sent directly. Serene Saath will share the final Google Meet link after reviewing your preferred slot.</p>
                                     </div>
                                 </div>
                             </div>
@@ -850,8 +839,8 @@
                             <div class="form-btn col-12">
                                 <button type="submit" class="btn mt-20">
                                     <span class="link-effect">
-                                        <span class="effect-1">SUBMIT BOOKING</span>
-                                        <span class="effect-1">SUBMIT BOOKING</span>
+                                        <span class="effect-1">BOOK FREE SESSION</span>
+                                        <span class="effect-1">BOOK FREE SESSION</span>
                                     </span>
                                 </button>
                             </div>
@@ -937,8 +926,8 @@
                             <ul class="contact-info-list">
                                 <li>Jaipur, India<br></li>
                                 <li>
-                                    <a href="tel:">+91 7597702915</a>
-                                    <a href="mailto:">connect@serenesaath.com</a>
+                                    <a href="tel:+917597702915">+91 7597702915</a>
+                                    <a href="mailto:connect@serenesaath.com">connect@serenesaath.com</a>
                                 </li>
                             </ul>
                         </div>

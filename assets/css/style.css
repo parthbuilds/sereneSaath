@@ -1410,6 +1410,26 @@ textarea.is-invalid {
 .mobile-menu-wrapper .sidebar-wrap a:hover {
   color: var(--title-color);
 }
+.mobile-menu-wrapper .social-btn,
+.sidemenu-wrapper .social-btn,
+.footer-wrapper .social-btn {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mobile-menu-wrapper .social-btn.style3,
+.sidemenu-wrapper .social-btn.style2 {
+  gap: 22px;
+}
+.mobile-menu-wrapper .social-btn.style3 a,
+.sidemenu-wrapper .social-btn.style2 a,
+.footer-wrapper .social-btn.style3 a {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
 
 .mobile-menu {
   overflow-y: scroll;
@@ -8677,6 +8697,9 @@ ul.wp-block-latest-posts li:last-child {
   color: var(--body-color);
 }
 .booking-contact-form .booking-session-only.is-hidden {
+  display: none;
+}
+.booking-contact-form .booking-otp-step.is-hidden {
   display: none;
 }
 .booking-contact-form select.form-select {

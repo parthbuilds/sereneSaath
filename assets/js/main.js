@@ -634,22 +634,47 @@
         var $sessionOnly = $form.find(".booking-session-only");
 
         $sessionOnly.find("select, input, textarea").prop("disabled", !isSession);
+        $sessionOnly.find("select").prop("required", isSession);
 
         if (isSession) {
             $sessionOnly.removeClass("is-hidden").stop(true, true).slideDown(220);
         } else {
+            $sessionOnly.find("select").prop("required", false).val("").trigger("change");
             $sessionOnly.stop(true, true).slideUp(220, function () {
                 $(this).addClass("is-hidden");
             });
         }
     }
 
+    function setBookingSubmitText($form, text) {
+        $form.find('.form-btn button[type="submit"] .effect-1').text(text);
+    }
+
+    function resetBookingOtpStep($form) {
+        $form.find('input[name="booking_action"]').val("submit_booking");
+        $form.find(".booking-otp-step").removeClass("is-hidden");
+        $form.find('input[name="booking_otp"]').prop("required", false).val("").removeClass("is-invalid");
+        var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
+        setBookingSubmitText($form, isSession ? "REQUEST SESSION" : "BOOK FREE SESSION");
+    }
+
     $(".booking-contact-form").each(function () {
         syncBookingTypeFields($(this));
+        resetBookingOtpStep($(this));
     });
 
     $(document).on("change", '.booking-contact-form input[name="booking_type"]', function () {
-        syncBookingTypeFields($(this).closest(".booking-contact-form"));
+        var $form = $(this).closest(".booking-contact-form");
+        syncBookingTypeFields($form);
+        resetBookingOtpStep($form);
+    });
+
+    $(document).on("input change", ".booking-contact-form input, .booking-contact-form textarea, .booking-contact-form select", function () {
+        var $field = $(this);
+        if ($field.attr("name") === "booking_otp" || $field.attr("name") === "booking_action") {
+            return;
+        }
+        resetBookingOtpStep($field.closest(".booking-contact-form"));
     });
 
     $(document).on("click", ".booking-date-picker__button", function () {
@@ -694,6 +719,8 @@
 
         var $form = $(this);
         var $formMessages = $form.find(".form-messages");
+        var $submitButton = $form.find('button[type="submit"]');
+        var currentAction = $form.find('input[name="booking_action"]').val();
         var isValid = true;
 
         $form.find("[required]").each(function () {
@@ -710,6 +737,8 @@
             return;
         }
 
+        $submitButton.prop("disabled", true);
+
         $.ajax({
             url: $form.attr("action"),
             data: $form.serialize(),
@@ -718,6 +747,7 @@
         .done(function (response) {
             $formMessages.removeClass("error").addClass("success").text(response);
             $form[0].reset();
+            resetBookingOtpStep($form);
             $form.find("select").each(function () {
                 syncBookingCustomSelect($(this));
             });
@@ -726,6 +756,9 @@
         .fail(function (data) {
             $formMessages.removeClass("success").addClass("error");
             $formMessages.html(data.responseText || "Oops! An error occurred and your booking could not be sent.");
+        })
+        .always(function () {
+            $submitButton.prop("disabled", false);
         });
     });
 
