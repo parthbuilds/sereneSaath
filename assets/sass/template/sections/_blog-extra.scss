@@ -312,6 +312,12 @@
 }
 
 .blog-area.space.bg-white {
+    @media (max-width: 991px) {
+        padding-top: 50px;
+    }
+}
+
+.blog-area.space.bg-white {
     color: $theme-color;
 
     .blog-content {
