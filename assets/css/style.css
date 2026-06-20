@@ -2636,6 +2636,35 @@ body.bg-title .scroll-top::after {
     letter-spacing: normal;
   }
 }
+
+.sec-title-3 {
+  /* margin-bottom: calc(var(--section-title-space) - 43px); */
+  margin-top: -0.80em;
+  font-weight: 600;
+  letter-spacing: -1.8px;
+  font-size: 2rem;
+
+  /* Desktop: force single line */
+  white-space: nowrap;
+}
+
+/* Mobile */
+@media (max-width: 575px) {
+  .sec-title-3 {
+    font-size: 1rem;
+    letter-spacing: normal;
+
+    /* Allow wrapping */
+    white-space: normal;
+
+    /* Optional: ensure max 2 lines */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 .sec-title.style2 {
   font-size: 48px;
   line-height: 1.2083;
@@ -10219,6 +10248,45 @@ ul.wp-block-latest-posts li:last-child {
   }
 }
 /* Blog Area 5 ---------------------------------- */
+@media (min-width: 992px) {
+  .blog-area.space {
+    padding-top: 90px;
+    padding-bottom: 90px;
+  }
+}
+
+.blog-area.space.bg-white {
+  color: var(--theme-color);
+}
+
+.blog-area.space.bg-white .blog-content {
+  text-align: center;
+  margin-top: 3px;
+}
+
+.blog-area.space.bg-white .blog-content .blog-title {
+  margin-bottom: 0;
+  margin-top: 6px;
+}
+
+@media (min-width: 992px) {
+  .blog-area.space.bg-white .blog-title {
+    font-size: 22px;
+  }
+}
+
+.blog-area.space.bg-white .blog-title a,
+.blog-area.space.bg-white .sec-title-3 {
+  color: var(--theme-color);
+}
+
+@media (min-width: 992px) {
+  .team-area-1.space {
+    padding-top: 90px;
+    padding-bottom: 90px;
+  }
+}
+
 .blog-card.style3 .blog-meta span, .blog-card.style3 .blog-meta a {
   color: var(--smoke-color);
 }

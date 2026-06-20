@@ -304,6 +304,45 @@
 }
 
 /* Blog Area 5 ---------------------------------- */
+.blog-area.space {
+    @media (min-width: 992px) {
+        padding-top: 90px;
+        padding-bottom: 90px;
+    }
+}
+
+.blog-area.space.bg-white {
+    color: $theme-color;
+
+    .blog-content {
+        text-align: center;
+        margin-top: 6px;
+
+        .blog-title {
+            margin-bottom: 0;
+            margin-top: 6px;
+        }
+    }
+
+    .blog-title {
+        @media (min-width: 992px) {
+            font-size: 22px;
+        }
+    }
+
+    .blog-title a,
+    .sec-title-3 {
+        color: $theme-color;
+    }
+}
+
+.team-area-1.space {
+    @media (min-width: 992px) {
+        padding-top: 90px;
+        padding-bottom: 90px;
+    }
+}
+
 .blog-card.style3 {
     .blog-meta span, .blog-meta a {
         color: $smoke-color;
