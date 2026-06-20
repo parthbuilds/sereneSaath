@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 
 const TO_EMAIL = process.env.SERENE_TO_EMAIL || "connect@serenesaath.com";
 const FROM_EMAIL = process.env.SERENE_FROM_EMAIL || "Serene Saath <connect@serenesaath.com>";
+const LOGO_URL = process.env.SERENE_LOGO_URL || "https://www.serenesaath.com/assets/img/serene_saath_logo.jpeg";
 
 const requiredFields = [
   "booking_type",
@@ -52,6 +53,15 @@ function clean(value) {
     .trim();
 }
 
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -75,7 +85,90 @@ function buildSummary(data) {
     .join("\n");
 }
 
-async function sendEmail({ to, subject, text, replyTo }) {
+function buildDetailRows(data) {
+  return Object.entries(labels)
+    .map(([key, label]) => {
+      const value = clean(readField(data, key));
+      if (!value) return "";
+      return `
+        <tr>
+          <td style="padding:12px 14px;border-bottom:1px solid #e8eee8;color:#687568;font-size:13px;width:38%;">${escapeHtml(label)}</td>
+          <td style="padding:12px 14px;border-bottom:1px solid #e8eee8;color:#11180f;font-size:14px;font-weight:600;">${escapeHtml(value)}</td>
+        </tr>`;
+    })
+    .filter(Boolean)
+    .join("");
+}
+
+function sessionLinkFor(data) {
+  const option = clean(readField(data, "session_option"));
+  const links = {
+    google_meet: process.env.GOOGLE_MEET_LINK || "",
+    zoom: process.env.ZOOM_LINK || "",
+    whatsapp_video: process.env.WHATSAPP_LINK || "https://wa.me/917597702915",
+    voice_call: process.env.VOICE_CALL_LINK || "tel:+917597702915",
+    chat: process.env.CHAT_LINK || "https://wa.me/917597702915",
+  };
+  return links[option] || "";
+}
+
+function sessionLabelFor(data) {
+  const option = clean(readField(data, "session_option"));
+  const labelsByOption = {
+    google_meet: "Google Meet",
+    zoom: "Zoom",
+    whatsapp_video: "WhatsApp video",
+    voice_call: "Voice call",
+    chat: "Chat",
+  };
+  return labelsByOption[option] || "Session";
+}
+
+function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, footerNote }) {
+  const ctaHtml = sessionLink
+    ? `<a href="${escapeHtml(sessionLink)}" style="display:inline-block;background:#7399dc;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:13px 18px;margin-top:8px;">Open ${escapeHtml(sessionLabel)}</a>`
+    : `<p style="margin:8px 0 0;color:#687568;font-size:14px;line-height:1.6;">Final ${escapeHtml(sessionLabel)} details will be shared after the preferred slot is reviewed.</p>`;
+
+  return `<!doctype html>
+<html>
+  <body style="margin:0;background:#f5f7f2;font-family:Arial,Helvetica,sans-serif;color:#11180f;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f7f2;padding:28px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border:1px solid #e4eadf;border-radius:12px;overflow:hidden;">
+            <tr>
+              <td style="padding:28px 28px 18px;text-align:center;background:#fbfcf8;">
+                <img src="${escapeHtml(LOGO_URL)}" alt="Serene Saath" width="132" style="display:inline-block;max-width:132px;height:auto;margin-bottom:18px;">
+                <h1 style="margin:0;color:#11180f;font-size:24px;line-height:1.25;">${escapeHtml(heading)}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:26px 28px 8px;">
+                <p style="margin:0 0 18px;color:#364034;font-size:15px;line-height:1.7;">${escapeHtml(intro)}</p>
+                <div style="background:#eef5ec;border:1px solid #dce8d8;border-radius:10px;padding:18px;margin-bottom:22px;">
+                  <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Session access</p>
+                  ${ctaHtml}
+                </div>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8eee8;border-radius:10px;overflow:hidden;border-collapse:separate;">
+                  ${detailsHtml}
+                </table>
+                <p style="margin:22px 0 0;color:#687568;font-size:13px;line-height:1.6;">${escapeHtml(footerNote)}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 28px 28px;text-align:center;color:#687568;font-size:12px;">
+                Serene Saath · Calm Spaces. Shared Journeys
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+async function sendEmail({ to, subject, text, html, replyTo }) {
   const host = process.env.SMTP_HOST || "smtp.hostinger.com";
   const port = Number(process.env.SMTP_PORT || 465);
   const user = process.env.SMTP_USER || "connect@serenesaath.com";
@@ -100,6 +193,7 @@ async function sendEmail({ to, subject, text, replyTo }) {
     to,
     subject,
     text,
+    html,
     replyTo,
   });
 }
@@ -144,6 +238,9 @@ export default async function handler(req, res) {
   const isFree = type === "introductory_call";
   const title = isFree ? "free 15-minute introductory session" : "therapy session";
   const summary = buildSummary(data);
+  const detailsHtml = buildDetailRows(data);
+  const sessionLink = sessionLinkFor(data);
+  const sessionLabel = sessionLabelFor(data);
 
   const clientMessage = `Hi ${clean(readField(data, "name"))},
 
@@ -158,6 +255,14 @@ ${summary}
 Warmly,
 Serene Saath
 `;
+  const clientHtml = buildHtmlEmail({
+    heading: `Your ${title} request was received`,
+    intro: `Hi ${clean(readField(data, "name"))}, your ${title} request has been received. Please join from a quiet, private space a few minutes before the confirmed time.`,
+    detailsHtml,
+    sessionLink,
+    sessionLabel,
+    footerNote: "If the meeting link changes, Serene Saath will share the updated link before the session.",
+  });
 
   const adminMessage = `New ${title} booking request from Serene Saath website:
 
@@ -168,6 +273,14 @@ Payment: Not collected in this test flow.
 OTP required: No
 Submitted at: ${new Date().toISOString()}
 `;
+  const adminHtml = buildHtmlEmail({
+    heading: `New ${title} booking request`,
+    intro: "A new booking request was submitted through the Serene Saath website. Review the preferred slot and follow up with the client.",
+    detailsHtml,
+    sessionLink,
+    sessionLabel,
+    footerNote: `Submitted at: ${new Date().toISOString()}. Payment is not collected in this test flow. OTP required: No.`,
+  });
 
   try {
     await Promise.all([
@@ -175,12 +288,14 @@ Submitted at: ${new Date().toISOString()}
         to: TO_EMAIL,
         subject: `New Serene Saath ${isFree ? "free introductory session" : "therapy session"} booking request`,
         text: adminMessage,
+        html: adminHtml,
         replyTo: email,
       }),
       sendEmail({
         to: email,
         subject: `Your Serene Saath ${isFree ? "free introductory session" : "therapy session"} request was received`,
         text: clientMessage,
+        html: clientHtml,
         replyTo: TO_EMAIL,
       }),
     ]);
