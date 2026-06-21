@@ -650,9 +650,43 @@
         $form.find('.form-btn button[type="submit"] .effect-1').text(text);
     }
 
+    function calendlyUrlWithPrefill(baseUrl, name, email) {
+        var separator = baseUrl.indexOf("?") === -1 ? "?" : "&";
+        return baseUrl + separator + "hide_event_type_details=1&hide_gdpr_banner=1&name=" + encodeURIComponent(name || "") + "&email=" + encodeURIComponent(email || "");
+    }
+
+    function showCalendlyStep($form, payload) {
+        var $step = $form.find(".booking-calendly-step");
+        var $widget = $step.find(".calendly-inline-widget");
+        var url = calendlyUrlWithPrefill(payload.calendly_url || "https://calendly.com/serenesaath/new-meeting", payload.name, payload.email);
+
+        $widget.attr("data-url", url).empty();
+        $step.removeClass("is-hidden");
+        $form.find(".row, .form-btn").hide();
+
+        if (window.Calendly && window.Calendly.initInlineWidget) {
+            window.Calendly.initInlineWidget({ url: url, parentElement: $widget[0] });
+            return;
+        }
+
+        if (!document.querySelector('script[src="https://assets.calendly.com/assets/external/widget.js"]')) {
+            var script = document.createElement("script");
+            script.src = "https://assets.calendly.com/assets/external/widget.js";
+            script.async = true;
+            script.onload = function () {
+                if (window.Calendly && window.Calendly.initInlineWidget) {
+                    window.Calendly.initInlineWidget({ url: url, parentElement: $widget[0] });
+                }
+            };
+            document.body.appendChild(script);
+        }
+    }
+
     function resetBookingOtpStep($form) {
         $form.find('input[name="booking_action"]').val("submit_booking");
         $form.find(".booking-otp-step").addClass("is-hidden");
+        $form.find(".booking-calendly-step").addClass("is-hidden");
+        $form.find(".row, .form-btn").show();
         $form.find('input[name="booking_token"]').val("");
         $form.find('input[name="booking_otp"]').prop("required", false).val("").removeClass("is-invalid");
         var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
@@ -778,6 +812,10 @@
 
             if (payload && (payload.status === "submitted" || payload.status === "confirmed")) {
                 $formMessages.removeClass("error").addClass("success").text(payload.message);
+                if (payload.status === "confirmed") {
+                    showCalendlyStep($form, payload);
+                    return;
+                }
                 $form[0].reset();
                 resetBookingOtpStep($form);
                 $form.find("select").each(function () {

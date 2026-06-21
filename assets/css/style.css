@@ -8702,6 +8702,17 @@ ul.wp-block-latest-posts li:last-child {
 .booking-contact-form .booking-otp-step.is-hidden {
   display: none;
 }
+.booking-contact-form .booking-calendly-step.is-hidden {
+  display: none;
+}
+.booking-contact-form .booking-calendly-step {
+  margin-top: 24px;
+}
+.booking-contact-form .calendly-inline-widget {
+  margin-top: 18px;
+  border: 1px solid var(--border-color);
+  background: var(--white-color);
+}
 .booking-contact-form select.form-select {
   position: absolute;
   width: 1px;

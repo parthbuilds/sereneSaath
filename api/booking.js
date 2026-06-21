@@ -8,6 +8,7 @@ const OTP_SECRET = process.env.BOOKING_OTP_SECRET || "serene-saath-booking-otp-s
 const OTP_TTL_MINUTES = Number(process.env.BOOKING_OTP_TTL_MINUTES || 10);
 const SITE_NAME = process.env.SERENE_SITE_NAME || "Serene Saath";
 const SITE_TIME_ZONE = process.env.SERENE_TIME_ZONE || "Asia/Kolkata";
+const CALENDLY_URL = process.env.CALENDLY_URL || "https://calendly.com/serenesaath/new-meeting";
 
 const requiredFields = [
   "booking_type",
@@ -279,7 +280,7 @@ function sessionLabelFor(data) {
   return labelsByOption[option] || "Session";
 }
 
-function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, scheduleLinks, footerNote }) {
+function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, scheduleLinks, otpCode, footerNote, showSessionAccess = true }) {
   const ctaHtml = sessionLink
     ? `<a href="${escapeHtml(sessionLink)}" style="display:inline-block;background:#7399dc;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:13px 18px;margin-top:8px;">Open ${escapeHtml(sessionLabel)}</a>`
     : `<p style="margin:8px 0 0;color:#687568;font-size:14px;line-height:1.6;">Final ${escapeHtml(sessionLabel)} details will be shared after the preferred slot is reviewed.</p>`;
@@ -290,6 +291,26 @@ function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel
         <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Schedule your session</p>
         <a href="${escapeHtml(scheduleLinks.calendar)}" style="display:inline-block;background:#2f855a;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:12px 16px;margin-right:8px;margin-bottom:8px;">Create Google Calendar slot</a>
         ${scheduleLinks.ics ? `<a href="${escapeHtml(scheduleLinks.ics)}" style="display:inline-block;background:#11180f;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:12px 16px;">Download .ics invite</a>` : ""}
+      </div>
+    `
+    : "";
+
+  const otpHtml = otpCode
+    ? `
+      <div style="background:#eef5ec;border:1px solid #dce8d8;border-radius:10px;padding:22px;margin-bottom:22px;text-align:center;">
+        <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Your verification code</p>
+        <div style="display:inline-block;letter-spacing:8px;background:#ffffff;border:1px solid #dce8d8;border-radius:8px;padding:16px 20px;color:#11180f;font-size:30px;font-weight:800;line-height:1;">${escapeHtml(otpCode)}</div>
+        <p style="margin:12px 0 0;color:#687568;font-size:13px;line-height:1.6;">Paste this code on the website to confirm your paid session. It expires in ${OTP_TTL_MINUTES} minutes.</p>
+      </div>
+    `
+    : "";
+
+  const sessionAccessHtml = showSessionAccess
+    ? `
+      <div style="background:#eef5ec;border:1px solid #dce8d8;border-radius:10px;padding:18px;margin-bottom:22px;">
+        <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Session access</p>
+        ${ctaHtml}
+        ${schedulerHtml}
       </div>
     `
     : "";
@@ -310,14 +331,9 @@ function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel
             <tr>
               <td style="padding:26px 28px 8px;">
                 <p style="margin:0 0 18px;color:#364034;font-size:15px;line-height:1.7;">${escapeHtml(intro)}</p>
-                <div style="background:#eef5ec;border:1px solid #dce8d8;border-radius:10px;padding:18px;margin-bottom:22px;">
-                  <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Session access</p>
-                  ${ctaHtml}
-                  ${schedulerHtml}
-                </div>
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8eee8;border-radius:10px;overflow:hidden;border-collapse:separate;">
-                  ${detailsHtml}
-                </table>
+                ${otpHtml}
+                ${sessionAccessHtml}
+                ${detailsHtml ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8eee8;border-radius:10px;overflow:hidden;border-collapse:separate;">${detailsHtml}</table>` : ""}
                 <p style="margin:22px 0 0;color:#687568;font-size:13px;line-height:1.6;">${escapeHtml(footerNote)}</p>
               </td>
             </tr>
@@ -486,7 +502,13 @@ export default async function handler(req, res) {
           replyTo: TO_EMAIL,
         }),
       ]);
-      return sendJson(res, 200, { status: "confirmed", message: "OTP verified. Your paid session is confirmed." });
+      return sendJson(res, 200, {
+        status: "confirmed",
+        message: "OTP verified. Please choose your final slot below.",
+        calendly_url: CALENDLY_URL,
+        name: clean(bookingData.name),
+        email: clean(bookingData.email),
+      });
     } catch (error) {
       console.error(error);
       return sendJson(res, 500, { status: "error", message: "Email delivery failed. Please try again." });
@@ -511,29 +533,30 @@ export default async function handler(req, res) {
       data: sanitizeBookingData(data),
     };
     const bookingToken = encodePayload(payload);
-    const scheduling = calendarLinks(data, false);
-
     const name = clean(readField(data, "name"));
     const clientText = otpTextTemplate({ name, email, isFree, otp, bookingType: title, token: bookingToken });
     const clientHtml = buildHtmlEmail({
-      heading: "Your paid session request was received",
-      intro: `Hi ${name}, your paid session request has been received. OTP is required to confirm this booking.`,
-      detailsHtml,
-      sessionLink,
+      heading: "Confirm your paid session",
+      intro: `Hi ${name}, use this OTP to continue your paid session booking. The scheduling link appears after verification.`,
+      detailsHtml: "",
+      sessionLink: "",
       sessionLabel,
-      scheduleLinks: scheduling,
+      scheduleLinks: null,
+      otpCode: otp,
       footerNote: `OTP required. Expires in ${OTP_TTL_MINUTES} minutes.`,
+      showSessionAccess: false,
     });
 
-    const adminText = `New paid session booking request from Serene Saath website:\n\n${summary}\n\nOTP generated for confirmation: ${otp}\nBooking token: ${bookingToken}\n`;
+    const adminText = `New paid session booking request from Serene Saath website:\n\n${summary}\n\nStatus: OTP sent to client. Waiting for verification.\n`;
     const adminHtml = buildHtmlEmail({
       heading: "New paid session booking request",
-      intro: "A paid session request was submitted. The booking is pending OTP confirmation from user.",
+      intro: "A paid session request was submitted. OTP has been sent to the client. The OTP code is not included in this admin email.",
       detailsHtml,
-      sessionLink,
+      sessionLink: "",
       sessionLabel,
-      scheduleLinks: scheduling,
+      scheduleLinks: null,
       footerNote: `OTP expires at ${new Date(payload.expiresAt).toISOString()}.`,
+      showSessionAccess: false,
     });
 
     try {
