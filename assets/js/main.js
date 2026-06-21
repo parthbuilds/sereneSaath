@@ -636,20 +636,17 @@
 
         $sessionOnly.find("select, input, textarea").prop("disabled", !isSession);
         $sessionOnly.find("select").prop("required", isSession);
-        $freeSlot.find("select, input, textarea, button").prop("disabled", isSession);
-        $freeSlot.find('input[name="preferred_date"], select[name="time_slot_1"]').prop("required", !isSession);
+        $freeSlot.find("select, input, textarea, button").prop("disabled", true);
+        $freeSlot.find('input[name="preferred_date"], select[name="time_slot_1"]').prop("required", false);
+        $freeSlot.addClass("is-hidden").hide();
 
         if (isSession) {
             $sessionOnly.removeClass("is-hidden").stop(true, true).slideDown(220);
-            $freeSlot.stop(true, true).slideUp(220, function () {
-                $(this).addClass("is-hidden");
-            });
         } else {
             $sessionOnly.find("select").prop("required", false).val("").trigger("change");
             $sessionOnly.stop(true, true).slideUp(220, function () {
                 $(this).addClass("is-hidden");
             });
-            $freeSlot.removeClass("is-hidden").stop(true, true).slideDown(220);
         }
     }
 
@@ -902,9 +899,9 @@
                 return;
             }
 
-            if (payload && (payload.status === "submitted" || payload.status === "confirmed")) {
+            if (payload && (payload.status === "submitted" || payload.status === "confirmed" || payload.status === "calendar_ready")) {
                 $formMessages.removeClass("error").addClass("success").text(payload.message);
-                if (payload.status === "confirmed") {
+                if (payload.status === "confirmed" || payload.status === "calendar_ready") {
                     showCalendlyStep($form, payload);
                     return;
                 }

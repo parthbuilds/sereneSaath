@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 
 const TO_EMAIL = process.env.SERENE_TO_EMAIL || "connect@serenesaath.com";
 const FROM_EMAIL = process.env.SERENE_FROM_EMAIL || "Serene Saath <connect@serenesaath.com>";
-const LOGO_URL = process.env.SERENE_LOGO_URL || "https://www.serenesaath.com/assets/img/serene_saath_logo.jpeg";
+const LOGO_URL = process.env.SERENE_LOGO_URL || "https://www.serenesaath.com/assets/img/logo.svg";
 const OTP_SECRET = process.env.BOOKING_OTP_SECRET || "serene-saath-booking-otp-secret";
 const OTP_TTL_MINUTES = Number(process.env.BOOKING_OTP_TTL_MINUTES || 10);
 const OTP_RESEND_COOLDOWN_SECONDS = Number(process.env.BOOKING_OTP_RESEND_COOLDOWN_SECONDS || 60);
@@ -30,7 +30,7 @@ const requiredBaseFields = [
   "consent",
 ];
 
-const requiredFreeFields = ["preferred_date", "time_slot_1"];
+const requiredFreeFields = [];
 
 const labels = {
   booking_type: "Booking type",
@@ -144,8 +144,8 @@ function sanitizeBookingData(data) {
   }, {});
 }
 
-function requiredFieldsFor(type) {
-  return type === "session" ? requiredBaseFields : requiredBaseFields.concat(requiredFreeFields);
+function requiredFieldsFor() {
+  return requiredBaseFields.concat(requiredFreeFields);
 }
 
 function pad(num) {
@@ -291,7 +291,7 @@ function sessionLabelFor(data) {
   return labelsByOption[option] || "Session";
 }
 
-function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, scheduleLinks, otpCode, footerNote, showSessionAccess = true }) {
+function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, scheduleLinks, otpCode, actionUrl, actionLabel, footerNote, showSessionAccess = true }) {
   const ctaHtml = sessionLink
     ? `<a href="${escapeHtml(sessionLink)}" style="display:inline-block;background:#7399dc;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:13px 18px;margin-top:8px;">Open ${escapeHtml(sessionLabel)}</a>`
     : `<p style="margin:8px 0 0;color:#687568;font-size:14px;line-height:1.6;">Final ${escapeHtml(sessionLabel)} details will be shared after the preferred slot is reviewed.</p>`;
@@ -312,6 +312,15 @@ function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel
         <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Your verification code</p>
         <div style="display:inline-block;letter-spacing:8px;background:#ffffff;border:1px solid #dce8d8;border-radius:8px;padding:16px 20px;color:#11180f;font-size:30px;font-weight:800;line-height:1;">${escapeHtml(otpCode)}</div>
         <p style="margin:12px 0 0;color:#687568;font-size:13px;line-height:1.6;">Paste this code on the website to confirm your paid session. It expires in ${OTP_TTL_MINUTES} minutes.</p>
+      </div>
+    `
+    : "";
+
+  const actionHtml = actionUrl
+    ? `
+      <div style="background:#eef5ec;border:1px solid #dce8d8;border-radius:10px;padding:20px;margin-bottom:22px;text-align:center;">
+        <p style="margin:0 0 12px;color:#11180f;font-size:15px;font-weight:700;">Next step</p>
+        <a href="${escapeHtml(actionUrl)}" style="display:inline-block;background:#5f7f54;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:13px 18px;">${escapeHtml(actionLabel || "Continue")}</a>
       </div>
     `
     : "";
@@ -343,6 +352,7 @@ function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel
               <td style="padding:26px 28px 8px;">
                 <p style="margin:0 0 18px;color:#364034;font-size:15px;line-height:1.7;">${escapeHtml(intro)}</p>
                 ${otpHtml}
+                ${actionHtml}
                 ${sessionAccessHtml}
                 ${detailsHtml ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8eee8;border-radius:10px;overflow:hidden;border-collapse:separate;">${detailsHtml}</table>` : ""}
                 <p style="margin:22px 0 0;color:#687568;font-size:13px;line-height:1.6;">${escapeHtml(footerNote)}</p>
@@ -548,45 +558,28 @@ export default async function handler(req, res) {
 
     const bookingData = payload.data;
     const detailsHtml = buildDetailRows(bookingData);
-    const sessionLink = sessionLinkFor(bookingData);
     const sessionLabel = sessionLabelFor(bookingData);
-    const scheduling = calendarLinks(bookingData, false);
-    const clientHtml = buildHtmlEmail({
-      heading: `Your Serene Saath therapy session is confirmed`,
-      intro: `Hi ${clean(bookingData.name)}, your paid session request has been confirmed using OTP verification.`,
-      detailsHtml,
-      sessionLink,
-      sessionLabel,
-      scheduleLinks: scheduling,
-      footerNote: "This is the confirmed booking request. Serene Saath will share final meeting details soon if needed.",
-    });
     const adminHtml = buildHtmlEmail({
-      heading: `OTP-confirmed therapy session booking`,
-      intro: "A therapy session booking was confirmed by OTP.",
+      heading: "Paid session OTP verified",
+      intro: "A paid session request passed OTP verification. The client has been sent to Calendly to pick the final slot.",
       detailsHtml,
-      sessionLink,
+      sessionLink: "",
       sessionLabel,
-      scheduleLinks: scheduling,
-      footerNote: `Confirmed at ${new Date().toISOString()}. OTP verification succeeded.`,
+      scheduleLinks: null,
+      actionUrl: CALENDLY_URL,
+      actionLabel: "Open Calendly event",
+      footerNote: `OTP verified at ${new Date().toISOString()}. Calendly will send the final booking confirmation.`,
+      showSessionAccess: false,
     });
 
     try {
-      await Promise.all([
-        sendEmail({
-          to: TO_EMAIL,
-          subject: "Paid session booking confirmed by OTP",
-          text: `Session confirmed for ${clean(bookingData.name)} (${clean(bookingData.email)}). OTP verified: ${otpFromUser}.`,
-          html: adminHtml,
-          replyTo: clean(bookingData.email),
-        }),
-        sendEmail({
-          to: clean(bookingData.email),
-          subject: "Your Serene Saath paid session is confirmed",
-          text: `Hi ${clean(bookingData.name)},\n\nYour session is confirmed.`,
-          html: clientHtml,
-          replyTo: TO_EMAIL,
-        }),
-      ]);
+      await sendEmail({
+        to: TO_EMAIL,
+        subject: "Paid session OTP verified - Calendly pending",
+        text: `Paid session OTP verified for ${clean(bookingData.name)} (${clean(bookingData.email)}). Client is continuing to Calendly: ${CALENDLY_URL}`,
+        html: adminHtml,
+        replyTo: clean(bookingData.email),
+      });
       return sendJson(res, 200, {
         status: "confirmed",
         message: "OTP verified. Please choose your final slot below.",
@@ -602,9 +595,7 @@ export default async function handler(req, res) {
 
   const summary = buildSummary(data);
   const detailsHtml = buildDetailRows(data);
-  const sessionLink = sessionLinkFor(data);
   const sessionLabel = sessionLabelFor(data);
-  const scheduling = calendarLinks(data, isFree);
 
   if (!isFree) {
     const otp = generateOtp();
@@ -658,46 +649,40 @@ export default async function handler(req, res) {
     }
   }
 
-  const clientMessage = `Hi ${clean(readField(data, "name"))},
-
-Your ${title} request has been received.
-
-Please join from a quiet, private space a few minutes before the confirmed time. Serene Saath will review your preferred slot and share the final Google Meet link.
-
-Your submitted details:
-
-${summary}
-
-Warmly,
-Serene Saath
-`;
+  const clientMessage = `Hi ${clean(readField(data, "name"))},\n\nYour free introductory session request has been received. Please pick your final slot on Calendly:\n${CALENDLY_URL}\n\nWarmly,\nSerene Saath\n`;
   const clientHtml = buildHtmlEmail({
-    heading: `Your ${title} request was received`,
-    intro: `Hi ${clean(readField(data, "name"))}, your ${title} request has been received. Please join from a quiet, private space a few minutes before the confirmed time.`,
+    heading: "Choose your free introductory slot",
+    intro: `Hi ${clean(readField(data, "name"))}, your free introductory session request has been received. Please pick your final slot on Calendly.`,
     detailsHtml,
-    sessionLink,
+    sessionLink: "",
     sessionLabel,
-    scheduleLinks: scheduling,
-    footerNote: "If the meeting link changes, Serene Saath will share the updated link before the session.",
+    scheduleLinks: null,
+    actionUrl: CALENDLY_URL,
+    actionLabel: "Book your slot on Calendly",
+    footerNote: "Calendly will send the final calendar invitation and meeting details after you pick a slot.",
+    showSessionAccess: false,
   });
 
   const adminMessage = `New ${title} booking request from Serene Saath website:
 
 ${summary}
 
-Google Meet link: To be created and shared after slot review.
-Payment: Not collected in this test flow.
+Calendly link: ${CALENDLY_URL}
+Payment: Free introductory session.
 OTP required: No
 Submitted at: ${new Date().toISOString()}
 `;
   const adminHtml = buildHtmlEmail({
-    heading: `New ${title} booking request`,
-    intro: "A new booking request was submitted through the Serene Saath website. Review the preferred slot and follow up with the client.",
+    heading: "New free introductory session lead",
+    intro: "A free introductory session request was submitted. The client has been sent to Calendly to choose the final slot.",
     detailsHtml,
-    sessionLink,
+    sessionLink: "",
     sessionLabel,
-    scheduleLinks: scheduling,
-    footerNote: `Submitted at: ${new Date().toISOString()}. Payment is not collected in this test flow. OTP required: No.`,
+    scheduleLinks: null,
+    actionUrl: CALENDLY_URL,
+    actionLabel: "Open Calendly event",
+    footerNote: `Submitted at: ${new Date().toISOString()}. OTP required: No. Calendly will send the final booking confirmation.`,
+    showSessionAccess: false,
   });
 
   try {
@@ -723,7 +708,10 @@ Submitted at: ${new Date().toISOString()}
   }
 
   return sendJson(res, 200, {
-    status: "submitted",
-    message: `Your ${title} request has been received. Please check your email for confirmation.`,
+    status: "calendar_ready",
+    message: "Your details are received. Please choose your free introductory slot below.",
+    calendly_url: CALENDLY_URL,
+    name: clean(readField(data, "name")),
+    email,
   });
 }
