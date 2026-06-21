@@ -10,7 +10,7 @@ const OTP_RESEND_COOLDOWN_SECONDS = Number(process.env.BOOKING_OTP_RESEND_COOLDO
 const OTP_MAX_RESENDS = Number(process.env.BOOKING_OTP_MAX_RESENDS || 3);
 const SITE_NAME = process.env.SERENE_SITE_NAME || "Serene Saath";
 const SITE_TIME_ZONE = process.env.SERENE_TIME_ZONE || "Asia/Kolkata";
-const DEFAULT_CALENDLY_URL = "https://calendly.com/serenesaath";
+const DEFAULT_CALENDLY_URL = "https://calendly.com/serenesaath/serene-saath";
 const configuredCalendlyUrl = process.env.CALENDLY_URL || "";
 const CALENDLY_URL = /^https:\/\/calendly\.com\/[^/?#]+(?:\/[^/?#]+)?/.test(configuredCalendlyUrl)
   && configuredCalendlyUrl !== "https://calendly.com/serenesaath/new-meeting"
