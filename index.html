@@ -853,7 +853,14 @@
                                     <span class="booking-form-label">Choose your confirmed slot</span>
                                     <p class="booking-form-note">Your OTP is verified. Pick the final time below. Calendly will send the calendar invitation and meeting details from the Serene Saath account.</p>
                                     <a class="booking-calendly-link" href="https://calendly.com/serenesaath/serene-saath" target="_blank" rel="noopener">Open Calendly in a new tab</a>
-                                    <div class="calendly-inline-widget" data-url="https://calendly.com/serenesaath/serene-saath?hide_event_type_details=1&hide_gdpr_banner=1" style="min-width:320px;height:700px;"></div>
+                                    <div class="booking-calendly-frame">
+                                        <div class="booking-calendly-loader">Loading calendar...</div>
+                                        <div class="calendly-inline-widget" data-url="https://calendly.com/serenesaath/serene-saath?hide_event_type_details=1&hide_gdpr_banner=1"></div>
+                                    </div>
+                                    <div class="booking-complete-step is-hidden">
+                                        <span class="booking-form-label">Booking request completed</span>
+                                        <p class="booking-form-note">Calendly has received the slot selection. Please check your email for the calendar invitation and meeting details.</p>
+                                    </div>
                                 </div>
                             </div>
                             <div class="form-btn col-12">

@@ -674,10 +674,13 @@
     function showCalendlyStep($form, payload) {
         var $step = $form.find(".booking-calendly-step");
         var $widget = $step.find(".calendly-inline-widget");
+        var $loader = $step.find(".booking-calendly-loader");
         var baseUrl = payload.calendly_url || $widget.attr("data-url") || "https://calendly.com/serenesaath/serene-saath";
         var url = calendlyUrlWithPrefill(baseUrl, payload.name, payload.email);
 
         $widget.attr("data-url", url).empty();
+        $loader.show();
+        $step.find(".booking-complete-step").addClass("is-hidden");
         $step.find(".booking-calendly-link").attr("href", url);
         $step.removeClass("is-hidden");
         $form.find(".row, .form-btn").hide();
@@ -688,6 +691,17 @@
                 email: payload.email || ""
             }));
         } catch (_error) {}
+
+        setTimeout(function () {
+            $loader.fadeOut(180);
+        }, 1200);
+
+        setTimeout(function () {
+            var offset = $step.offset();
+            if (offset) {
+                $("html, body").animate({ scrollTop: Math.max(offset.top - 120, 0) }, 450);
+            }
+        }, 120);
 
         if (window.Calendly && window.Calendly.initInlineWidget) {
             window.Calendly.initInlineWidget({ url: url, parentElement: $widget[0] });
@@ -711,6 +725,7 @@
         $form.find('input[name="booking_action"]').val("submit_booking");
         $form.find(".booking-otp-step").addClass("is-hidden");
         $form.find(".booking-calendly-step").addClass("is-hidden");
+        $form.find(".booking-complete-step").addClass("is-hidden");
         $form.find(".booking-resend-status").text("");
         $form.find(".booking-resend-otp").prop("disabled", false).text("Resend OTP");
         $form.find(".row, .form-btn").show();
@@ -719,6 +734,27 @@
         var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
         setBookingSubmitText($form, isSession ? "REQUEST SESSION" : "BOOK FREE SESSION");
     }
+
+    function markCalendlyComplete() {
+        var $form = $(".booking-contact-form").first();
+        var $step = $form.find(".booking-calendly-step");
+
+        $step.find(".booking-calendly-frame, .booking-calendly-link").hide();
+        $step.find(".booking-complete-step").removeClass("is-hidden");
+        $form.find(".form-messages").removeClass("error").addClass("success").text("Your slot has been selected. Please check your email for the Calendly confirmation.");
+        try {
+            localStorage.removeItem("serenePaidCalendly");
+        } catch (_error) {}
+    }
+
+    window.addEventListener("message", function (event) {
+        if (event.origin !== "https://calendly.com") {
+            return;
+        }
+        if (event.data && event.data.event === "calendly.event_scheduled") {
+            markCalendlyComplete();
+        }
+    });
 
     function startOtpResendCooldown($form, seconds) {
         var remaining = Number(seconds || 60);
