@@ -1,8 +1,13 @@
 import nodemailer from "nodemailer";
+import crypto from "node:crypto";
 
 const TO_EMAIL = process.env.SERENE_TO_EMAIL || "connect@serenesaath.com";
 const FROM_EMAIL = process.env.SERENE_FROM_EMAIL || "Serene Saath <connect@serenesaath.com>";
 const LOGO_URL = process.env.SERENE_LOGO_URL || "https://www.serenesaath.com/assets/img/serene_saath_logo.jpeg";
+const OTP_SECRET = process.env.BOOKING_OTP_SECRET || "serene-saath-booking-otp-secret";
+const OTP_TTL_MINUTES = Number(process.env.BOOKING_OTP_TTL_MINUTES || 10);
+const SITE_NAME = process.env.SERENE_SITE_NAME || "Serene Saath";
+const SITE_TIME_ZONE = process.env.SERENE_TIME_ZONE || "Asia/Kolkata";
 
 const requiredFields = [
   "booking_type",
@@ -47,6 +52,14 @@ function send(res, status, message) {
   res.end(message);
 }
 
+function sendJson(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.end(JSON.stringify(body));
+}
+
 function clean(value) {
   return String(value || "")
     .replace(/[<>]/g, "")
@@ -83,6 +96,148 @@ function buildSummary(data) {
     })
     .filter(Boolean)
     .join("\n");
+}
+
+function encodePayload(payload) {
+  const json = JSON.stringify(payload);
+  const data = Buffer.from(json, "utf8").toString("base64url");
+  const signature = crypto.createHmac("sha256", OTP_SECRET).update(data).digest("hex");
+  return `${data}.${signature}`;
+}
+
+function decodePayload(token) {
+  if (!token.includes(".")) return null;
+  const [data, signature] = token.split(".");
+  const expectedSignature = crypto.createHmac("sha256", OTP_SECRET).update(data).digest("hex");
+  if (!signature || signature.length !== expectedSignature.length) {
+    return null;
+  }
+  if (!crypto.timingSafeEqual(Buffer.from(signature || ""), Buffer.from(expectedSignature))) {
+    return null;
+  }
+
+  try {
+    const json = Buffer.from(data, "base64url").toString("utf8");
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function generateOtp() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function sanitizeBookingData(data) {
+  return Object.entries(labels).reduce((acc, [key]) => {
+    const value = clean(readField(data, key));
+    if (value) acc[key] = value;
+    return acc;
+  }, {});
+}
+
+function pad(num) {
+  return String(num).padStart(2, "0");
+}
+
+function parseDateTimeFromSlot(date, slotText, isFree) {
+  const raw = clean(slotText);
+  if (!raw) return null;
+
+  const firstMatch = raw.match(/(\d{1,2})\s*:\s*(\d{2})\s*(am|pm)?/i);
+  if (!firstMatch) return null;
+
+  let startHour = Number(firstMatch[1]);
+  const startMinute = Number(firstMatch[2]);
+  const startMeridian = (firstMatch[3] || "").toLowerCase();
+
+  if (startHour < 1 || startHour > 12 || Number.isNaN(startMinute)) return null;
+
+  const to24h = (hour, minute, meridian) => {
+    let h = hour;
+    if (meridian === "pm" && h !== 12) h += 12;
+    if (meridian === "am" && h === 12) h = 0;
+    return { h, m: minute };
+  };
+
+  let start24;
+  if (startMeridian) {
+    start24 = to24h(startHour === 12 ? 12 : startHour, startMinute, startMeridian);
+  } else {
+    if (startHour > 23 || Number.isNaN(startMinute) || startMinute > 59) return null;
+    start24 = { h: startHour, m: startMinute };
+  }
+
+  const rangeMatch = raw.match(/(\d{1,2})\s*:\s*(\d{2})\s*(am|pm)?\s*(?:-|–|to|to\b)\s*(\d{1,2})\s*:\s*(\d{2})\s*(am|pm)?/i);
+  let endMinutes = null;
+
+  if (rangeMatch) {
+    let endHour = Number(rangeMatch[4]);
+    const endMinute = Number(rangeMatch[5]);
+    const endMeridian = (rangeMatch[6] || "").toLowerCase();
+    if (endHour < 1 || endHour > 12 || Number.isNaN(endMinute)) return null;
+
+    if (endMeridian) {
+      endMinutes = to24h(endHour === 12 ? 12 : endHour, endMinute, endMeridian);
+    } else {
+      if (endHour > 23 || endMinute > 59) return null;
+      endMinutes = { h: endHour, m: endMinute };
+    }
+  }
+
+  const fallbackDurationMins = isFree ? 15 : 60;
+  const end = endMinutes
+    ? ((endMinutes.h * 60 + endMinutes.m) > (start24.h * 60 + start24.m)
+      ? endMinutes
+      : to24h(start24.h, start24.m, "")
+    )
+    : {
+        h: start24.h,
+        m: start24.m + fallbackDurationMins,
+      };
+
+  let endHour = end.h;
+  let endMinute = end.m;
+  if (endMinute >= 60) {
+    endHour += Math.floor(endMinute / 60);
+    endMinute %= 60;
+  }
+
+  if (endHour >= 24) {
+    return null;
+  }
+
+  const ymd = String(date).replace(/-/g, "");
+  return {
+    start: `${ymd}T${pad(start24.h)}${pad(start24.m)}00`,
+    end: `${ymd}T${pad(endHour)}${pad(endMinute)}00`,
+  };
+}
+
+function calendarLinks(data, isFree) {
+  const date = clean(readField(data, "preferred_date"));
+  const timeSlot = clean(readField(data, "time_slot_1"));
+  const event = parseDateTimeFromSlot(date, timeSlot, isFree);
+  const name = clean(readField(data, "name"));
+  const whatsapp = clean(readField(data, "whatsapp"));
+  const concern = clean(readField(data, "concern"));
+  const kind = isFree ? "Free 15-minute introductory session" : "Therapy session";
+
+  const details = `Client: ${name}%0AContact: ${whatsapp}%0AConcern: ${concern}%0ASlot: ${date} ${timeSlot}`;
+  if (!event) {
+    const title = `${encodeURIComponent(`${kind} request from ${name}`)}`;
+    return {
+      calendar: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=Serene%20Saath`,
+      ics: "",
+    };
+  }
+
+  const title = encodeURIComponent(`${kind} - ${name}`);
+  const timezone = encodeURIComponent(SITE_TIME_ZONE);
+  return {
+    calendar: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${event.start}/${event.end}&ctz=${timezone}&details=${details}&location=Serene%20Saath`,
+    ics: `data:text/calendar;charset=utf-8,BEGIN:VCALENDAR%0AVERSION:2.0%0ABEGIN:VEVENT%0ASUMMARY:${encodeURIComponent(kind)}%20-%20${encodeURIComponent(name)}%0ADTSTART;TZID=${encodeURIComponent(SITE_TIME_ZONE)}:${event.start}%0ADTEND;TZID=${encodeURIComponent(SITE_TIME_ZONE)}:${event.end}%0ADESCRIPTION:${encodeURIComponent(concern)}%0ALOCATION:Serene%20Saath%0AEND:VEVENT%0AEND:VCALENDAR`,
+  };
 }
 
 function buildDetailRows(data) {
@@ -124,10 +279,20 @@ function sessionLabelFor(data) {
   return labelsByOption[option] || "Session";
 }
 
-function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, footerNote }) {
+function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel, scheduleLinks, footerNote }) {
   const ctaHtml = sessionLink
     ? `<a href="${escapeHtml(sessionLink)}" style="display:inline-block;background:#7399dc;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:13px 18px;margin-top:8px;">Open ${escapeHtml(sessionLabel)}</a>`
     : `<p style="margin:8px 0 0;color:#687568;font-size:14px;line-height:1.6;">Final ${escapeHtml(sessionLabel)} details will be shared after the preferred slot is reviewed.</p>`;
+
+  const schedulerHtml = scheduleLinks?.calendar
+    ? `
+      <div style="margin-top:20px;text-align:left;">
+        <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Schedule your session</p>
+        <a href="${escapeHtml(scheduleLinks.calendar)}" style="display:inline-block;background:#2f855a;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:12px 16px;margin-right:8px;margin-bottom:8px;">Create Google Calendar slot</a>
+        ${scheduleLinks.ics ? `<a href="${escapeHtml(scheduleLinks.ics)}" style="display:inline-block;background:#11180f;color:#ffffff;text-decoration:none;font-weight:700;border-radius:6px;padding:12px 16px;">Download .ics invite</a>` : ""}
+      </div>
+    `
+    : "";
 
   return `<!doctype html>
 <html>
@@ -148,6 +313,7 @@ function buildHtmlEmail({ heading, intro, detailsHtml, sessionLink, sessionLabel
                 <div style="background:#eef5ec;border:1px solid #dce8d8;border-radius:10px;padding:18px;margin-bottom:22px;">
                   <p style="margin:0 0 10px;color:#11180f;font-size:15px;font-weight:700;">Session access</p>
                   ${ctaHtml}
+                  ${schedulerHtml}
                 </div>
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8eee8;border-radius:10px;overflow:hidden;border-collapse:separate;">
                   ${detailsHtml}
@@ -198,6 +364,15 @@ async function sendEmail({ to, subject, text, html, replyTo }) {
   });
 }
 
+function otpTextTemplate({ name, email, isFree, otp, bookingType, token }) {
+  const actionLabel = isFree ? "free session" : "therapy session";
+  if (isFree) {
+    return `Hi ${name},\n\nYour ${actionLabel} booking request has been received.\n\nWe don't require OTP for free slots.\n\nRegards,\nSerene Saath`;
+  }
+
+  return `Hi ${name},\n\nYour paid session booking request has been received.\n\nOTP: ${otp}\n\nUse this OTP to confirm your booking after you submit it in the form.\n\nThis OTP expires in ${OTP_TTL_MINUTES} minutes.\n\nDo not share this OTP.\n\nBooking token (copy for verification): ${token}\n\nRegards,\nSerene Saath`;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return send(res, 405, "Method not allowed.");
@@ -205,42 +380,190 @@ export default async function handler(req, res) {
 
   const data = req.body || {};
 
-  for (const field of requiredFields) {
-    if (!clean(readField(data, field))) {
-      return send(res, 422, "Please complete the required fields.");
-    }
+  const action = clean(readField(data, "booking_action"));
+
+  const email = clean(readField(data, "email")).toLowerCase();
+  if (!email) {
+    return sendJson(res, 422, { status: "error", message: "Email is required." });
+  }
+  if (!isValidEmail(email)) {
+    return sendJson(res, 422, { status: "error", message: "Please enter a valid email address." });
   }
 
   const type = bookingKind(data);
   if (!["introductory_call", "session"].includes(type)) {
-    return send(res, 422, "Please select a valid booking type.");
-  }
-
-  if (type === "session" && !clean(readField(data, "session_count"))) {
-    return send(res, 422, "Please select a session/package option.");
-  }
-
-  const email = clean(readField(data, "email")).toLowerCase();
-  if (!isValidEmail(email)) {
-    return send(res, 422, "Please enter a valid email address.");
-  }
-
-  const age = Number(clean(readField(data, "age")));
-  if (!Number.isInteger(age) || age < 13 || age > 100) {
-    return send(res, 422, "Please enter a valid age between 13 and 100.");
-  }
-
-  const date = clean(readField(data, "preferred_date"));
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return send(res, 422, "Please select a valid preferred date.");
+    return sendJson(res, 422, { status: "error", message: "Please select a valid booking type." });
   }
 
   const isFree = type === "introductory_call";
   const title = isFree ? "free 15-minute introductory session" : "therapy session";
+
+  if (action !== "verify_otp") {
+    for (const field of requiredFields) {
+      if (!clean(readField(data, field))) {
+        return sendJson(res, 422, { status: "error", message: "Please complete the required fields." });
+      }
+    }
+
+    if (type === "session" && !clean(readField(data, "session_count"))) {
+      return sendJson(res, 422, { status: "error", message: "Please select a session/package option." });
+    }
+
+    const age = Number(clean(readField(data, "age")));
+    if (!Number.isInteger(age) || age < 13 || age > 100) {
+      return sendJson(res, 422, { status: "error", message: "Please enter a valid age between 13 and 100." });
+    }
+
+    const date = clean(readField(data, "preferred_date"));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return sendJson(res, 422, { status: "error", message: "Please select a valid preferred date." });
+    }
+  }
+
+  if (action === "verify_otp") {
+    const otpFromUser = clean(readField(data, "booking_otp"));
+    const token = clean(readField(data, "booking_token"));
+
+    if (!otpFromUser) {
+      return sendJson(res, 422, { status: "error", message: "Please enter OTP." });
+    }
+    if (!token) {
+      return sendJson(res, 422, { status: "error", message: "Missing booking token." });
+    }
+
+    const payload = decodePayload(token);
+    if (!payload) {
+      return sendJson(res, 400, { status: "error", message: "Invalid or tampered booking token." });
+    }
+    if (Date.now() > payload.expiresAt) {
+      return sendJson(res, 410, { status: "error", message: "OTP has expired. Please request again." });
+    }
+    if (String(payload.otp) !== otpFromUser) {
+      return sendJson(res, 401, { status: "error", message: "Invalid OTP." });
+    }
+    if (payload.type !== "session") {
+      return sendJson(res, 400, { status: "error", message: "Only paid session booking can be OTP verified." });
+    }
+
+    const bookingData = payload.data;
+    const detailsHtml = buildDetailRows(bookingData);
+    const sessionLink = sessionLinkFor(bookingData);
+    const sessionLabel = sessionLabelFor(bookingData);
+    const scheduling = calendarLinks(bookingData, false);
+    const clientHtml = buildHtmlEmail({
+      heading: `Your Serene Saath therapy session is confirmed`,
+      intro: `Hi ${clean(bookingData.name)}, your paid session request has been confirmed using OTP verification.`,
+      detailsHtml,
+      sessionLink,
+      sessionLabel,
+      scheduleLinks: scheduling,
+      footerNote: "This is the confirmed booking request. Serene Saath will share final meeting details soon if needed.",
+    });
+    const adminHtml = buildHtmlEmail({
+      heading: `OTP-confirmed therapy session booking`,
+      intro: "A therapy session booking was confirmed by OTP.",
+      detailsHtml,
+      sessionLink,
+      sessionLabel,
+      scheduleLinks: scheduling,
+      footerNote: `Confirmed at ${new Date().toISOString()}. OTP verification succeeded.`,
+    });
+
+    try {
+      await Promise.all([
+        sendEmail({
+          to: TO_EMAIL,
+          subject: "Paid session booking confirmed by OTP",
+          text: `Session confirmed for ${clean(bookingData.name)} (${clean(bookingData.email)}). OTP verified: ${otpFromUser}.`,
+          html: adminHtml,
+          replyTo: clean(bookingData.email),
+        }),
+        sendEmail({
+          to: clean(bookingData.email),
+          subject: "Your Serene Saath paid session is confirmed",
+          text: `Hi ${clean(bookingData.name)},\n\nYour session is confirmed.`,
+          html: clientHtml,
+          replyTo: TO_EMAIL,
+        }),
+      ]);
+      return sendJson(res, 200, { status: "confirmed", message: "OTP verified. Your paid session is confirmed." });
+    } catch (error) {
+      console.error(error);
+      return sendJson(res, 500, { status: "error", message: "Email delivery failed. Please try again." });
+    }
+  }
+
   const summary = buildSummary(data);
   const detailsHtml = buildDetailRows(data);
   const sessionLink = sessionLinkFor(data);
   const sessionLabel = sessionLabelFor(data);
+  const scheduling = calendarLinks(data, isFree);
+
+  if (!isFree) {
+    const otp = generateOtp();
+    const payload = {
+      version: 1,
+      type,
+      email,
+      name: clean(readField(data, "name")),
+      otp,
+      expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000,
+      data: sanitizeBookingData(data),
+    };
+    const bookingToken = encodePayload(payload);
+    const scheduling = calendarLinks(data, false);
+
+    const name = clean(readField(data, "name"));
+    const clientText = otpTextTemplate({ name, email, isFree, otp, bookingType: title, token: bookingToken });
+    const clientHtml = buildHtmlEmail({
+      heading: "Your paid session request was received",
+      intro: `Hi ${name}, your paid session request has been received. OTP is required to confirm this booking.`,
+      detailsHtml,
+      sessionLink,
+      sessionLabel,
+      scheduleLinks: scheduling,
+      footerNote: `OTP required. Expires in ${OTP_TTL_MINUTES} minutes.`,
+    });
+
+    const adminText = `New paid session booking request from Serene Saath website:\n\n${summary}\n\nOTP generated for confirmation: ${otp}\nBooking token: ${bookingToken}\n`;
+    const adminHtml = buildHtmlEmail({
+      heading: "New paid session booking request",
+      intro: "A paid session request was submitted. The booking is pending OTP confirmation from user.",
+      detailsHtml,
+      sessionLink,
+      sessionLabel,
+      scheduleLinks: scheduling,
+      footerNote: `OTP expires at ${new Date(payload.expiresAt).toISOString()}.`,
+    });
+
+    try {
+      await Promise.all([
+        sendEmail({
+          to: TO_EMAIL,
+          subject: "New Serene Saath paid session request - OTP pending",
+          text: adminText,
+          html: adminHtml,
+          replyTo: email,
+        }),
+        sendEmail({
+          to: email,
+          subject: "Your Serene Saath paid session OTP",
+          text: clientText,
+          html: clientHtml,
+          replyTo: TO_EMAIL,
+        }),
+      ]);
+
+      return sendJson(res, 200, {
+        status: "otp_sent",
+        message: `OTP sent to ${email}. Please paste and verify to confirm your paid session.`,
+        booking_token: bookingToken,
+      });
+    } catch (error) {
+      console.error(error);
+      return sendJson(res, 500, { status: "error", message: "Email delivery failed. Please verify SMTP config." });
+    }
+  }
 
   const clientMessage = `Hi ${clean(readField(data, "name"))},
 
@@ -261,6 +584,7 @@ Serene Saath
     detailsHtml,
     sessionLink,
     sessionLabel,
+    scheduleLinks: scheduling,
     footerNote: "If the meeting link changes, Serene Saath will share the updated link before the session.",
   });
 
@@ -279,6 +603,7 @@ Submitted at: ${new Date().toISOString()}
     detailsHtml,
     sessionLink,
     sessionLabel,
+    scheduleLinks: scheduling,
     footerNote: `Submitted at: ${new Date().toISOString()}. Payment is not collected in this test flow. OTP required: No.`,
   });
 
@@ -301,8 +626,11 @@ Submitted at: ${new Date().toISOString()}
     ]);
   } catch (error) {
     console.error(error);
-    return send(res, 500, "Email delivery failed. Please verify the Hostinger SMTP username/password for connect@serenesaath.com.");
+    return sendJson(res, 500, { status: "error", message: "Email delivery failed. Please verify the Hostinger SMTP username/password for connect@serenesaath.com." });
   }
 
-  return send(res, 200, `Your ${title} request has been received. Please check your email for confirmation.`);
+  return sendJson(res, 200, {
+    status: "submitted",
+    message: `Your ${title} request has been received. Please check your email for confirmation.`,
+  });
 }

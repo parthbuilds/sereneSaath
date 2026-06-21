@@ -652,7 +652,8 @@
 
     function resetBookingOtpStep($form) {
         $form.find('input[name="booking_action"]').val("submit_booking");
-        $form.find(".booking-otp-step").removeClass("is-hidden");
+        $form.find(".booking-otp-step").addClass("is-hidden");
+        $form.find('input[name="booking_token"]').val("");
         $form.find('input[name="booking_otp"]').prop("required", false).val("").removeClass("is-invalid");
         var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
         setBookingSubmitText($form, isSession ? "REQUEST SESSION" : "BOOK FREE SESSION");
@@ -723,8 +724,19 @@
         var currentAction = $form.find('input[name="booking_action"]').val();
         var isValid = true;
 
-        $form.find("[required]").each(function () {
+        var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
+        var isOtpMode = $form.find('input[name="booking_action"]').val() === "verify_otp";
+
+        var $requiredFields = isOtpMode
+            ? $form.find('input[name="booking_otp"]')
+            : $form.find('[required]');
+
+        $form.find('[required]').prop("required", !isOtpMode);
+
+        $requiredFields.each(function () {
             var $field = $(this);
+            $field.prop("required", true);
+
             var fieldValid = this.checkValidity();
             $field.toggleClass("is-invalid", !fieldValid);
             if (!fieldValid) {
@@ -745,17 +757,50 @@
             type: "POST",
         })
         .done(function (response) {
+            var payload = response;
+            if (typeof response === "string") {
+                try {
+                    payload = JSON.parse(response);
+                } catch (_error) {
+                    payload = null;
+                }
+            }
+
+            if (payload && payload.status === "otp_sent") {
+                $formMessages.removeClass("error").addClass("success").text(payload.message);
+                $form.find('input[name="booking_action"]').val("verify_otp");
+                $form.find('input[name="booking_token"]').val(payload.booking_token);
+                $form.find(".booking-otp-step").removeClass("is-hidden");
+                $form.find('input[name="booking_otp"]').focus();
+                setBookingSubmitText($form, "VERIFY OTP & CONFIRM");
+                return;
+            }
+
+            if (payload && (payload.status === "submitted" || payload.status === "confirmed")) {
+                $formMessages.removeClass("error").addClass("success").text(payload.message);
+                $form[0].reset();
+                resetBookingOtpStep($form);
+                $form.find("select").each(function () {
+                    syncBookingCustomSelect($(this));
+                });
+                $form.find(".booking-date-picker__value").text("Select a date").addClass("is-placeholder");
+                return;
+            }
+
             $formMessages.removeClass("error").addClass("success").text(response);
-            $form[0].reset();
-            resetBookingOtpStep($form);
-            $form.find("select").each(function () {
-                syncBookingCustomSelect($(this));
-            });
-            $form.find(".booking-date-picker__value").text("Select a date").addClass("is-placeholder");
         })
         .fail(function (data) {
             $formMessages.removeClass("success").addClass("error");
-            $formMessages.html(data.responseText || "Oops! An error occurred and your booking could not be sent.");
+            var errorResponse = data.responseText;
+            try {
+                var parsedError = JSON.parse(errorResponse);
+                if (parsedError && parsedError.message) {
+                    errorResponse = parsedError.message;
+                }
+            } catch (_e) {
+                // keep raw text
+            }
+            $formMessages.html(errorResponse || "Oops! An error occurred and your booking could not be sent.");
         })
         .always(function () {
             $submitButton.prop("disabled", false);

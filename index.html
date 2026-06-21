@@ -803,6 +803,16 @@
                                         </select>
                                     </div>
                                 </div>
+                                <div class="col-lg-12 booking-otp-step is-hidden">
+                                    <div class="booking-form-section">
+                                        <span class="booking-form-label">Paste OTP to confirm paid session</span>
+                                        <div class="form-group">
+                                            <input type="text" class="form-control style-border" name="booking_otp" id="booking_otp" placeholder="Enter 6-digit OTP" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
+                                        </div>
+                                        <p class="booking-form-note">An OTP is sent to your email for paid sessions.</p>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="booking_token" value="">
                                 <div class="col-lg-12">
                                     <div class="booking-form-section">
                                         <span class="booking-form-label">Emergency contact optional</span>
