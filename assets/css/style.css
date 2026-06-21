@@ -8708,6 +8708,15 @@ ul.wp-block-latest-posts li:last-child {
 .booking-contact-form .booking-calendly-step {
   margin-top: 24px;
 }
+.booking-contact-form .booking-calendly-link {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--theme-color);
+  font-family: var(--title-font);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+}
 .booking-contact-form .calendly-inline-widget {
   margin-top: 18px;
   border: 1px solid var(--border-color);

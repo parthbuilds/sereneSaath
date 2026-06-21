@@ -651,16 +651,30 @@
     }
 
     function calendlyUrlWithPrefill(baseUrl, name, email) {
-        var separator = baseUrl.indexOf("?") === -1 ? "?" : "&";
-        return baseUrl + separator + "hide_event_type_details=1&hide_gdpr_banner=1&name=" + encodeURIComponent(name || "") + "&email=" + encodeURIComponent(email || "");
+        var fallbackUrl = "https://calendly.com/serenesaath/new-meeting";
+        var cleanBaseUrl = /^https:\/\/calendly\.com\/[^/]+\/[^/?#]+/.test(baseUrl || "") ? baseUrl : fallbackUrl;
+        var url = new URL(cleanBaseUrl);
+
+        url.searchParams.set("hide_event_type_details", "1");
+        url.searchParams.set("hide_gdpr_banner", "1");
+        if (name) {
+            url.searchParams.set("name", name);
+        }
+        if (email) {
+            url.searchParams.set("email", email);
+        }
+
+        return url.toString();
     }
 
     function showCalendlyStep($form, payload) {
         var $step = $form.find(".booking-calendly-step");
         var $widget = $step.find(".calendly-inline-widget");
-        var url = calendlyUrlWithPrefill(payload.calendly_url || "https://calendly.com/serenesaath/new-meeting", payload.name, payload.email);
+        var baseUrl = payload.calendly_url || $widget.attr("data-url") || "https://calendly.com/serenesaath/new-meeting";
+        var url = calendlyUrlWithPrefill(baseUrl, payload.name, payload.email);
 
         $widget.attr("data-url", url).empty();
+        $step.find(".booking-calendly-link").attr("href", url);
         $step.removeClass("is-hidden");
         $form.find(".row, .form-btn").hide();
 

@@ -8,7 +8,10 @@ const OTP_SECRET = process.env.BOOKING_OTP_SECRET || "serene-saath-booking-otp-s
 const OTP_TTL_MINUTES = Number(process.env.BOOKING_OTP_TTL_MINUTES || 10);
 const SITE_NAME = process.env.SERENE_SITE_NAME || "Serene Saath";
 const SITE_TIME_ZONE = process.env.SERENE_TIME_ZONE || "Asia/Kolkata";
-const CALENDLY_URL = process.env.CALENDLY_URL || "https://calendly.com/serenesaath/new-meeting";
+const DEFAULT_CALENDLY_URL = "https://calendly.com/serenesaath/new-meeting";
+const CALENDLY_URL = /^https:\/\/calendly\.com\/[^/]+\/[^/?#]+/.test(process.env.CALENDLY_URL || "")
+  ? process.env.CALENDLY_URL
+  : DEFAULT_CALENDLY_URL;
 
 const requiredFields = [
   "booking_type",
