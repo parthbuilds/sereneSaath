@@ -658,8 +658,8 @@
     }
 
     function calendlyUrlWithPrefill(baseUrl, name, email) {
-        var fallbackUrl = "https://calendly.com/serenesaath/new-meeting";
-        var cleanBaseUrl = /^https:\/\/calendly\.com\/[^/]+\/[^/?#]+/.test(baseUrl || "") ? baseUrl : fallbackUrl;
+        var fallbackUrl = "https://calendly.com/serenesaath";
+        var cleanBaseUrl = /^https:\/\/calendly\.com\/[^/?#]+(\/[^/?#]+)?/.test(baseUrl || "") ? baseUrl : fallbackUrl;
         var url = new URL(cleanBaseUrl);
 
         url.searchParams.set("hide_event_type_details", "1");
@@ -677,7 +677,7 @@
     function showCalendlyStep($form, payload) {
         var $step = $form.find(".booking-calendly-step");
         var $widget = $step.find(".calendly-inline-widget");
-        var baseUrl = payload.calendly_url || $widget.attr("data-url") || "https://calendly.com/serenesaath/new-meeting";
+        var baseUrl = payload.calendly_url || $widget.attr("data-url") || "https://calendly.com/serenesaath";
         var url = calendlyUrlWithPrefill(baseUrl, payload.name, payload.email);
 
         $widget.attr("data-url", url).empty();
@@ -686,7 +686,7 @@
         $form.find(".row, .form-btn").hide();
         try {
             localStorage.setItem("serenePaidCalendly", JSON.stringify({
-                calendly_url: payload.calendly_url || "https://calendly.com/serenesaath/new-meeting",
+                calendly_url: payload.calendly_url || "https://calendly.com/serenesaath",
                 name: payload.name || "",
                 email: payload.email || ""
             }));
