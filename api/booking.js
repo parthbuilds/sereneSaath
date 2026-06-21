@@ -6,6 +6,8 @@ const FROM_EMAIL = process.env.SERENE_FROM_EMAIL || "Serene Saath <connect@seren
 const LOGO_URL = process.env.SERENE_LOGO_URL || "https://www.serenesaath.com/assets/img/serene_saath_logo.jpeg";
 const OTP_SECRET = process.env.BOOKING_OTP_SECRET || "serene-saath-booking-otp-secret";
 const OTP_TTL_MINUTES = Number(process.env.BOOKING_OTP_TTL_MINUTES || 10);
+const OTP_RESEND_COOLDOWN_SECONDS = Number(process.env.BOOKING_OTP_RESEND_COOLDOWN_SECONDS || 60);
+const OTP_MAX_RESENDS = Number(process.env.BOOKING_OTP_MAX_RESENDS || 3);
 const SITE_NAME = process.env.SERENE_SITE_NAME || "Serene Saath";
 const SITE_TIME_ZONE = process.env.SERENE_TIME_ZONE || "Asia/Kolkata";
 const DEFAULT_CALENDLY_URL = "https://calendly.com/serenesaath/new-meeting";
@@ -13,7 +15,7 @@ const CALENDLY_URL = /^https:\/\/calendly\.com\/[^/]+\/[^/?#]+/.test(process.env
   ? process.env.CALENDLY_URL
   : DEFAULT_CALENDLY_URL;
 
-const requiredFields = [
+const requiredBaseFields = [
   "booking_type",
   "name",
   "email",
@@ -23,10 +25,10 @@ const requiredFields = [
   "occupation",
   "whatsapp",
   "session_option",
-  "preferred_date",
-  "time_slot_1",
   "consent",
 ];
+
+const requiredFreeFields = ["preferred_date", "time_slot_1"];
 
 const labels = {
   booking_type: "Booking type",
@@ -138,6 +140,10 @@ function sanitizeBookingData(data) {
     if (value) acc[key] = value;
     return acc;
   }, {});
+}
+
+function requiredFieldsFor(type) {
+  return type === "session" ? requiredBaseFields : requiredBaseFields.concat(requiredFreeFields);
 }
 
 function pad(num) {
@@ -392,6 +398,29 @@ function otpTextTemplate({ name, email, isFree, otp, bookingType, token }) {
   return `Hi ${name},\n\nYour paid session booking request has been received.\n\nOTP: ${otp}\n\nUse this OTP to confirm your booking after you submit it in the form.\n\nThis OTP expires in ${OTP_TTL_MINUTES} minutes.\n\nDo not share this OTP.\n\nBooking token (copy for verification): ${token}\n\nRegards,\nSerene Saath`;
 }
 
+async function sendPaidOtpEmail({ name, email, otp, token, sessionLabel }) {
+  const clientText = otpTextTemplate({ name, email, isFree: false, otp, bookingType: "therapy session", token });
+  const clientHtml = buildHtmlEmail({
+    heading: "Confirm your paid session",
+    intro: `Hi ${name}, use this OTP to continue your paid session booking. The scheduling calendar appears after verification.`,
+    detailsHtml: "",
+    sessionLink: "",
+    sessionLabel,
+    scheduleLinks: null,
+    otpCode: otp,
+    footerNote: `OTP required. Expires in ${OTP_TTL_MINUTES} minutes.`,
+    showSessionAccess: false,
+  });
+
+  await sendEmail({
+    to: email,
+    subject: "Your Serene Saath paid session OTP",
+    text: clientText,
+    html: clientHtml,
+    replyTo: TO_EMAIL,
+  });
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return send(res, 405, "Method not allowed.");
@@ -417,8 +446,8 @@ export default async function handler(req, res) {
   const isFree = type === "introductory_call";
   const title = isFree ? "free 15-minute introductory session" : "therapy session";
 
-  if (action !== "verify_otp") {
-    for (const field of requiredFields) {
+  if (action !== "verify_otp" && action !== "resend_otp") {
+    for (const field of requiredFieldsFor(type)) {
       if (!clean(readField(data, field))) {
         return sendJson(res, 422, { status: "error", message: "Please complete the required fields." });
       }
@@ -434,8 +463,59 @@ export default async function handler(req, res) {
     }
 
     const date = clean(readField(data, "preferred_date"));
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (!isFree && !date) {
+      // Paid sessions use Calendly after OTP, so the legacy preferred slot is intentionally optional.
+    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return sendJson(res, 422, { status: "error", message: "Please select a valid preferred date." });
+    }
+  }
+
+  if (action === "resend_otp") {
+    const token = clean(readField(data, "booking_token"));
+    if (!token) {
+      return sendJson(res, 422, { status: "error", message: "Missing booking token." });
+    }
+
+    const payload = decodePayload(token);
+    if (!payload || payload.type !== "session") {
+      return sendJson(res, 400, { status: "error", message: "Invalid booking token." });
+    }
+    if (Date.now() < Number(payload.resendAfter || 0)) {
+      const waitSeconds = Math.ceil((Number(payload.resendAfter || 0) - Date.now()) / 1000);
+      return sendJson(res, 429, { status: "error", message: `Please wait ${waitSeconds} seconds before resending OTP.`, wait_seconds: waitSeconds });
+    }
+    if (Number(payload.resendCount || 0) >= OTP_MAX_RESENDS) {
+      return sendJson(res, 429, { status: "error", message: "Maximum OTP resend limit reached. Please start again." });
+    }
+
+    const otp = generateOtp();
+    const nextPayload = {
+      ...payload,
+      otp,
+      expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000,
+      resendAfter: Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000,
+      resendCount: Number(payload.resendCount || 0) + 1,
+    };
+    const bookingToken = encodePayload(nextPayload);
+
+    try {
+      await sendPaidOtpEmail({
+        name: clean(payload.data?.name || payload.name),
+        email: clean(payload.data?.email || payload.email),
+        otp,
+        token: bookingToken,
+        sessionLabel: sessionLabelFor(payload.data || {}),
+      });
+
+      return sendJson(res, 200, {
+        status: "otp_sent",
+        message: `A new OTP was sent to ${clean(payload.data?.email || payload.email)}.`,
+        booking_token: bookingToken,
+        resend_after_seconds: OTP_RESEND_COOLDOWN_SECONDS,
+      });
+    } catch (error) {
+      console.error(error);
+      return sendJson(res, 500, { status: "error", message: "OTP email delivery failed. Please try again." });
     }
   }
 
@@ -533,22 +613,12 @@ export default async function handler(req, res) {
       name: clean(readField(data, "name")),
       otp,
       expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000,
+      resendAfter: Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000,
+      resendCount: 0,
       data: sanitizeBookingData(data),
     };
     const bookingToken = encodePayload(payload);
     const name = clean(readField(data, "name"));
-    const clientText = otpTextTemplate({ name, email, isFree, otp, bookingType: title, token: bookingToken });
-    const clientHtml = buildHtmlEmail({
-      heading: "Confirm your paid session",
-      intro: `Hi ${name}, use this OTP to continue your paid session booking. The scheduling link appears after verification.`,
-      detailsHtml: "",
-      sessionLink: "",
-      sessionLabel,
-      scheduleLinks: null,
-      otpCode: otp,
-      footerNote: `OTP required. Expires in ${OTP_TTL_MINUTES} minutes.`,
-      showSessionAccess: false,
-    });
 
     const adminText = `New paid session booking request from Serene Saath website:\n\n${summary}\n\nStatus: OTP sent to client. Waiting for verification.\n`;
     const adminHtml = buildHtmlEmail({
@@ -571,19 +641,14 @@ export default async function handler(req, res) {
           html: adminHtml,
           replyTo: email,
         }),
-        sendEmail({
-          to: email,
-          subject: "Your Serene Saath paid session OTP",
-          text: clientText,
-          html: clientHtml,
-          replyTo: TO_EMAIL,
-        }),
+        sendPaidOtpEmail({ name, email, otp, token: bookingToken, sessionLabel }),
       ]);
 
       return sendJson(res, 200, {
         status: "otp_sent",
         message: `OTP sent to ${email}. Please paste and verify to confirm your paid session.`,
         booking_token: bookingToken,
+        resend_after_seconds: OTP_RESEND_COOLDOWN_SECONDS,
       });
     } catch (error) {
       console.error(error);

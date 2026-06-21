@@ -8699,8 +8699,33 @@ ul.wp-block-latest-posts li:last-child {
 .booking-contact-form .booking-session-only.is-hidden {
   display: none;
 }
+.booking-contact-form .booking-free-slot.is-hidden {
+  display: none;
+}
 .booking-contact-form .booking-otp-step.is-hidden {
   display: none;
+}
+.booking-contact-form .booking-resend-otp {
+  display: inline-block;
+  margin-top: 12px;
+  border: 0;
+  padding: 0;
+  color: var(--theme-color);
+  background: transparent;
+  font-family: var(--title-font);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.booking-contact-form .booking-resend-otp:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.booking-contact-form .booking-resend-status {
+  display: inline-block;
+  margin-left: 10px;
+  color: var(--body-color);
+  font-size: 13px;
 }
 .booking-contact-form .booking-calendly-step.is-hidden {
   display: none;

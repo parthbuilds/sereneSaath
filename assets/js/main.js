@@ -632,17 +632,24 @@
     function syncBookingTypeFields($form) {
         var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
         var $sessionOnly = $form.find(".booking-session-only");
+        var $freeSlot = $form.find(".booking-free-slot");
 
         $sessionOnly.find("select, input, textarea").prop("disabled", !isSession);
         $sessionOnly.find("select").prop("required", isSession);
+        $freeSlot.find("select, input, textarea, button").prop("disabled", isSession);
+        $freeSlot.find('input[name="preferred_date"], select[name="time_slot_1"]').prop("required", !isSession);
 
         if (isSession) {
             $sessionOnly.removeClass("is-hidden").stop(true, true).slideDown(220);
+            $freeSlot.stop(true, true).slideUp(220, function () {
+                $(this).addClass("is-hidden");
+            });
         } else {
             $sessionOnly.find("select").prop("required", false).val("").trigger("change");
             $sessionOnly.stop(true, true).slideUp(220, function () {
                 $(this).addClass("is-hidden");
             });
+            $freeSlot.removeClass("is-hidden").stop(true, true).slideDown(220);
         }
     }
 
@@ -677,6 +684,13 @@
         $step.find(".booking-calendly-link").attr("href", url);
         $step.removeClass("is-hidden");
         $form.find(".row, .form-btn").hide();
+        try {
+            localStorage.setItem("serenePaidCalendly", JSON.stringify({
+                calendly_url: payload.calendly_url || "https://calendly.com/serenesaath/new-meeting",
+                name: payload.name || "",
+                email: payload.email || ""
+            }));
+        } catch (_error) {}
 
         if (window.Calendly && window.Calendly.initInlineWidget) {
             window.Calendly.initInlineWidget({ url: url, parentElement: $widget[0] });
@@ -700,11 +714,36 @@
         $form.find('input[name="booking_action"]').val("submit_booking");
         $form.find(".booking-otp-step").addClass("is-hidden");
         $form.find(".booking-calendly-step").addClass("is-hidden");
+        $form.find(".booking-resend-status").text("");
+        $form.find(".booking-resend-otp").prop("disabled", false).text("Resend OTP");
         $form.find(".row, .form-btn").show();
         $form.find('input[name="booking_token"]').val("");
         $form.find('input[name="booking_otp"]').prop("required", false).val("").removeClass("is-invalid");
         var isSession = $form.find('input[name="booking_type"]:checked').val() === "session";
         setBookingSubmitText($form, isSession ? "REQUEST SESSION" : "BOOK FREE SESSION");
+    }
+
+    function startOtpResendCooldown($form, seconds) {
+        var remaining = Number(seconds || 60);
+        var $button = $form.find(".booking-resend-otp");
+        var $status = $form.find(".booking-resend-status");
+
+        clearInterval($form.data("otpTimer"));
+        $button.prop("disabled", true);
+        $status.text("You can resend in " + remaining + "s.");
+
+        var timer = setInterval(function () {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(timer);
+                $button.prop("disabled", false).text("Resend OTP");
+                $status.text("");
+                return;
+            }
+            $status.text("You can resend in " + remaining + "s.");
+        }, 1000);
+
+        $form.data("otpTimer", timer);
     }
 
     $(".booking-contact-form").each(function () {
@@ -724,6 +763,46 @@
             return;
         }
         resetBookingOtpStep($field.closest(".booking-contact-form"));
+    });
+
+    $(document).on("click", ".booking-resend-otp", function () {
+        var $form = $(this).closest(".booking-contact-form");
+        var $formMessages = $form.find(".form-messages");
+        var token = $form.find('input[name="booking_token"]').val();
+
+        if (!token) {
+            $formMessages.removeClass("success").addClass("error").text("Please submit the paid session request first.");
+            return;
+        }
+
+        $(this).prop("disabled", true).text("Sending...");
+        var resendData = $form.serializeArray().filter(function (field) {
+            return field.name !== "booking_action";
+        });
+        resendData.push({ name: "booking_action", value: "resend_otp" });
+
+        $.ajax({
+            url: $form.attr("action"),
+            data: $.param(resendData),
+            type: "POST",
+        })
+        .done(function (response) {
+            var payload = typeof response === "string" ? JSON.parse(response) : response;
+            $form.find('input[name="booking_token"]').val(payload.booking_token);
+            $formMessages.removeClass("error").addClass("success").text(payload.message);
+            startOtpResendCooldown($form, payload.resend_after_seconds || 60);
+        })
+        .fail(function (data) {
+            var errorResponse = data.responseText;
+            try {
+                var parsedError = JSON.parse(errorResponse);
+                if (parsedError && parsedError.message) {
+                    errorResponse = parsedError.message;
+                }
+            } catch (_e) {}
+            $formMessages.removeClass("success").addClass("error").text(errorResponse || "Could not resend OTP. Please try again.");
+            $form.find(".booking-resend-otp").prop("disabled", false).text("Resend OTP");
+        });
     });
 
     $(document).on("click", ".booking-date-picker__button", function () {
@@ -779,8 +858,6 @@
             ? $form.find('input[name="booking_otp"]')
             : $form.find('[required]');
 
-        $form.find('[required]').prop("required", !isOtpMode);
-
         $requiredFields.each(function () {
             var $field = $(this);
             $field.prop("required", true);
@@ -821,6 +898,7 @@
                 $form.find(".booking-otp-step").removeClass("is-hidden");
                 $form.find('input[name="booking_otp"]').focus();
                 setBookingSubmitText($form, "VERIFY OTP & CONFIRM");
+                startOtpResendCooldown($form, payload.resend_after_seconds || 60);
                 return;
             }
 
@@ -857,6 +935,16 @@
         .always(function () {
             $submitButton.prop("disabled", false);
         });
+    });
+
+    $(".booking-contact-form").each(function () {
+        var $form = $(this);
+        try {
+            var storedCalendly = localStorage.getItem("serenePaidCalendly");
+            if (storedCalendly) {
+                showCalendlyStep($form, JSON.parse(storedCalendly));
+            }
+        } catch (_error) {}
     });
 
 
