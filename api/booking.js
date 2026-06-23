@@ -26,7 +26,6 @@ const requiredBaseFields = [
   "concern",
   "occupation",
   "whatsapp",
-  "session_option",
   "consent",
 ];
 
@@ -41,7 +40,6 @@ const labels = {
   concern: "Concern",
   occupation: "Occupation",
   whatsapp: "WhatsApp",
-  session_option: "Preferred session option",
   preferred_date: "Preferred date",
   time_slot_1: "Time slot 1",
   time_slot_2: "Time slot 2",
@@ -475,9 +473,7 @@ export default async function handler(req, res) {
     }
 
     const date = clean(readField(data, "preferred_date"));
-    if (!isFree && !date) {
-      // Paid sessions use Calendly after OTP, so the legacy preferred slot is intentionally optional.
-    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return sendJson(res, 422, { status: "error", message: "Please select a valid preferred date." });
     }
   }
