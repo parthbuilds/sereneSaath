@@ -16,6 +16,7 @@ const CALENDLY_URL = /^https:\/\/calendly\.com\/[^/?#]+(?:\/[^/?#]+)?/.test(conf
   && configuredCalendlyUrl !== "https://calendly.com/serenesaath/new-meeting"
   ? process.env.CALENDLY_URL
   : DEFAULT_CALENDLY_URL;
+const CALENDLY_RESCHEDULE_URL = process.env.CALENDLY_RESCHEDULE_URL || CALENDLY_URL;
 
 const requiredBaseFields = [
   "booking_type",
@@ -645,17 +646,17 @@ export default async function handler(req, res) {
     }
   }
 
-  const clientMessage = `Hi ${clean(readField(data, "name"))},\n\nYour free introductory session request has been received. Please pick your final slot on Calendly:\n${CALENDLY_URL}\n\nWarmly,\nSerene Saath\n`;
+  const clientMessage = `Hi ${clean(readField(data, "name"))},\n\nYour free introductory session request has been received. If you already booked a slot, please use the reschedule link below:\n${CALENDLY_RESCHEDULE_URL}\n\nWarmly,\nSerene Saath\n`;
   const clientHtml = buildHtmlEmail({
-    heading: "Choose your free introductory slot",
-    intro: `Hi ${clean(readField(data, "name"))}, your free introductory session request has been received. Please pick your final slot on Calendly.`,
+    heading: "Reschedule your free introductory slot",
+    intro: `Hi ${clean(readField(data, "name"))}, your free introductory session request has been received. If you already booked a slot, use the reschedule link below.`,
     detailsHtml,
     sessionLink: "",
     sessionLabel,
     scheduleLinks: null,
-    actionUrl: CALENDLY_URL,
-    actionLabel: "Book your slot on Calendly",
-    footerNote: "Calendly will send the final calendar invitation and meeting details after you pick a slot.",
+    actionUrl: CALENDLY_RESCHEDULE_URL,
+    actionLabel: "Reschedule on Calendly",
+    footerNote: "Calendly will send the updated calendar invitation and meeting details after you reschedule.",
     showSessionAccess: false,
   });
 
@@ -670,14 +671,14 @@ Submitted at: ${new Date().toISOString()}
 `;
   const adminHtml = buildHtmlEmail({
     heading: "New free introductory session lead",
-    intro: "A free introductory session request was submitted. The client has been sent to Calendly to choose the final slot.",
+    intro: "A free introductory session request was submitted. The client has been sent to Calendly to reschedule or confirm the final slot.",
     detailsHtml,
     sessionLink: "",
     sessionLabel,
     scheduleLinks: null,
-    actionUrl: CALENDLY_URL,
+    actionUrl: CALENDLY_RESCHEDULE_URL,
     actionLabel: "Open Calendly event",
-    footerNote: `Submitted at: ${new Date().toISOString()}. OTP required: No. Calendly will send the final booking confirmation.`,
+    footerNote: `Submitted at: ${new Date().toISOString()}. OTP required: No. Calendly will send the updated booking confirmation.`,
     showSessionAccess: false,
   });
 
@@ -705,8 +706,8 @@ Submitted at: ${new Date().toISOString()}
 
   return sendJson(res, 200, {
     status: "calendar_ready",
-    message: "Your details are received. Please choose your free introductory slot below.",
-    calendly_url: CALENDLY_URL,
+    message: "Your details are received. Please reschedule your free introductory slot below.",
+    calendly_url: CALENDLY_RESCHEDULE_URL,
     name: clean(readField(data, "name")),
     email,
   });
