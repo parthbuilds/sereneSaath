@@ -2663,25 +2663,32 @@ body.bg-title .scroll-top::after {
   font-weight: 600;
   letter-spacing: -1.8px;
   font-size: 2rem;
+  text-align: center;
 
   /* Desktop: force single line */
   white-space: nowrap;
 }
 
+@media (max-width: 1199px) {
+  .sec-title-3 {
+    white-space: normal;
+    letter-spacing: -0.5px;
+    font-size: 1.6rem;
+    line-height: 1.35;
+  }
+}
+
 /* Mobile */
 @media (max-width: 575px) {
   .sec-title-3 {
-    font-size: 1rem;
+    display: block;
+    width: 100%;
+    margin-top: 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
     letter-spacing: normal;
-
-    /* Allow wrapping */
     white-space: normal;
-
-    /* Optional: ensure max 2 lines */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    text-align: center;
   }
 }
 
@@ -10426,6 +10433,11 @@ ul.wp-block-latest-posts li:last-child {
   height: 100%;
   object-fit: contain;
   transform: none;
+}
+
+.blog-area.space.bg-white .blog-card .blog-img img[src*="blog_1_5.png"] {
+  max-width: 75%;
+  max-height: 75%;
 }
 
 .blog-area.space.bg-white .blog-card:hover .blog-img img {
